@@ -61,6 +61,7 @@ jobs:
       - name: Exportálás Windowsra (a .pck az .exe-be ágyazva)
         run: |
           mkdir -p build/windows
+          touch build/.gdignore   # a Godot ne importálja a kész fájlokat (különben .import fájlok kerülnek a csomagokba)
           godot --headless --path . --export-release "Windows Desktop" "$PWD/build/windows/TollasVegzet.exe"
           test -s build/windows/TollasVegzet.exe
 
