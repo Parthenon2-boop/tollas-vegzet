@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.4.4"
+const VERZIO: = "1.4.5"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -464,6 +464,29 @@ func _online_menu() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if OS.has_feature("web"):
 			_gomb(v, Nyelv.t("belepes"), func(): JavaScriptBridge.eval("window.open('../../fiok.html', '_blank')", true))
+		else:
+			# launcher nélkül (pl. telefonon): belépés itt, a Parthenon-fiókkal
+			var fn: = LineEdit.new()
+			fn.placeholder_text = Nyelv.t("fioknev_email")
+			v.add_child(fn)
+			var jsz: = LineEdit.new()
+			jsz.placeholder_text = Nyelv.t("jelszo")
+			jsz.secret = true
+			v.add_child(jsz)
+			var uz: = _cimke(v, "", 15)
+			uz.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var bg: Button
+			bg = _gomb(v, Nyelv.t("belep_itt"), func():
+				if fn.text.strip_edges() == "" or jsz.text == "":
+					return
+				bg.disabled = true
+				uz.text = "…"
+				Fiok.belep(fn.text.strip_edges(), jsz.text, func(hiba: String):
+					if hiba == "":
+						_online_menu()
+					else:
+						bg.disabled = false
+						uz.text = Nyelv.t("belep_rossz" if hiba == "rossz" else "h_szerver")))
 		_gomb(v, Nyelv.t("ujra_nez"), _online_menu)
 		_gomb(v, Nyelv.t("vissza"), _fomenu)
 		return

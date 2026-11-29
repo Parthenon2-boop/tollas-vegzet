@@ -110,3 +110,47 @@ func _ment(j: Dictionary) -> void:
 			f.store_string(JSON.stringify(d))
 			f.close()
 	beolvas()
+
+
+## Belépés a játékon belül (telefonos / launcher nélküli változat): fióknévvel a login-nev
+## szerverfüggvényen át, e-mail-címmel közvetlenül a Supabase-szel. kesz(hiba): "" ha sikerült.
+func belep(nev_vagy_email: String, jelszo: String, kesz: Callable) -> void:
+	var r: = HTTPRequest.new()
+	r.timeout = 20.0
+	add_child(r)
+	var email: = nev_vagy_email.contains("@")
+	r.request_completed.connect(func(_e: int, kod: int, _h: PackedStringArray, test: PackedByteArray) -> void:
+		r.queue_free()
+		var j: Variant = JSON.parse_string(test.get_string_from_utf8())
+		if kod == 200 and j is Dictionary and str(j.get("access_token", "")) != "":
+			var d: = { "url": URL, "anon": Halo.ANON_KULCS, "access_token": str(j["access_token"]),
+				"refresh_token": str(j.get("refresh_token", "")),
+				"fioknev": "" if email else nev_vagy_email }
+			if j.get("user") is Dictionary and j["user"].get("user_metadata") is Dictionary:
+				var un: = str(j["user"]["user_metadata"].get("username", ""))
+				if un != "":
+					d["fioknev"] = un
+			d["mentve"] = int(Time.get_unix_time_from_system())
+			var f: = FileAccess.open(FIOK, FileAccess.WRITE)
+			if f != null:
+				f.store_string(JSON.stringify(d))
+				f.close()
+			beolvas()
+			kesz.call("")
+			return
+		var hiba: = ""
+		if j is Dictionary:
+			hiba = str(j.get("error", "")) + " " + str(j.get("error_description", "")) + " " + str(j.get("msg", ""))
+		kesz.call("rossz" if kod in [400, 401] or hiba.contains("rossz_belepes") or hiba.contains("invalid") else "halo"))
+	var fejek: = PackedStringArray(["apikey: " + Halo.ANON_KULCS, "Content-Type: application/json"])
+	var ok: int
+	if email:
+		ok = r.request(URL + "/auth/v1/token?grant_type=password", fejek, HTTPClient.METHOD_POST,
+			JSON.stringify({ "email": nev_vagy_email, "password": jelszo }))
+	else:
+		fejek.append("Authorization: Bearer " + Halo.ANON_KULCS)
+		ok = r.request(URL + "/functions/v1/login-nev", fejek, HTTPClient.METHOD_POST,
+			JSON.stringify({ "nev": nev_vagy_email, "password": jelszo }))
+	if ok != OK:
+		r.queue_free()
+		kesz.call("halo")

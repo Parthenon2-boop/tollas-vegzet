@@ -4,7 +4,7 @@ config_version=5
 
 config/name="Tollas Végzet"
 config/description="Csirkés kártyacsata 2-4 játékosnak"
-config/version="1.4.4"
+config/version="1.4.5"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"

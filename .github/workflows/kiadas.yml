@@ -28,6 +28,8 @@ env:
 jobs:
   kiadas:
     runs-on: ubuntu-latest
+    env:
+      VAN_KULCS: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
     steps:
       - name: Kód letöltése
         uses: actions/checkout@v4
@@ -74,6 +76,41 @@ jobs:
           godot --headless --path . --export-release "Web" "$PWD/build/web/index.html"
           test -s build/web/index.pck
 
+      - name: Java 17 (Android-exporthoz)
+        if: ${{ env.VAN_KULCS == 'true' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Exportálás Androidra (APK)
+        # A kulcs (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASS) a tároló titkai között van; ugyanaz a kulcs
+        # kell minden kiadáshoz, különben a telefon nem engedi frissíteni a már telepített játékot.
+        if: ${{ env.VAN_KULCS == 'true' }}
+        env:
+          KULCS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KULCS_JELSZO: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          set -e
+          echo "$KULCS" | base64 -d > "$RUNNER_TEMP/tollas.p12"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/tollas.p12"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="tollas"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KULCS_JELSZO"
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
+            mkdir -p ~/.config/godot
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK" "$JAVA_HOME" > ~/.config/godot/$f
+          done
+          # verziószám a címkéből (v1.4.4 -> 1.4.4, kód 10404)
+          V="${GITHUB_REF_NAME#v}"
+          IFS=. read -r A B C <<< "$V"
+          KOD=$(( ${A:-1}*10000 + ${B:-0}*100 + ${C:-0} ))
+          sed -i "s/^version\/code=.*/version\/code=$KOD/; s/^version\/name=.*/version\/name=\"$V\"/" export_presets.cfg
+          mkdir -p build/android
+          godot --headless --path . --export-release "Android" "$PWD/build/android/TollasVegzet.apk" 2>&1 | tee android.txt
+          test -s build/android/TollasVegzet.apk
+          cp build/android/TollasVegzet.apk tollas_vegzet-android.apk
+
       - name: Csomagolás
         run: |
           cd build/windows && zip -r ../../tollas_vegzet-windows.zip . && cd ../..
@@ -94,7 +131,10 @@ jobs:
             - **tollas_vegzet-windows.zip** – Windows (TollasVegzet.exe, telepítés nélkül)
             - **tollas_vegzet-macos.zip** – macOS (Intel és Apple Silicon)
             - **tollas_vegzet-web.zip** – a böngészős változat (a honlapra)
+            - **tollas_vegzet-android.apk** – Android (telepítés: engedélyezd az ismeretlen forrásból való telepítést)
+          fail_on_unmatched_files: false
           files: |
             tollas_vegzet-windows.zip
             tollas_vegzet-macos.zip
             tollas_vegzet-web.zip
+            tollas_vegzet-android.apk
