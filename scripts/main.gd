@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.2"
+const VERZIO: = "1.3"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -47,6 +47,7 @@ var _anim: = 0.0
 var _tartott: Repulo
 var _gep_terv: = { }
 var _gep_var: = 1.0
+var _halal_latva: = false
 func _ready() -> void:
 	_erintos = DisplayServer.is_touchscreen_available()
 	theme = _tema()
@@ -160,6 +161,7 @@ static func _ido_szoveg(mp: float) -> String:
 		return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
 	return "%02d:%02d" % [s / 60, s % 60]
 func _fomenu(hiba: = "") -> void:
+	Rajz.allat = "csirke"
 	jatek_fut = false
 	a = { }
 	mod = ""
@@ -193,22 +195,47 @@ func _fomenu(hiba: = "") -> void:
 	_cimke(v, "v" + VERZIO, 12)
 	Hang.csirke(0.2)
 func _jatekszabaly_mezok(v: VBoxContainer) -> Dictionary:
+	# két oszlopban (felirat, mező, felirat, mező), hogy a várószobában se lógjon le semmi
+	var racs: = GridContainer.new()
+	racs.columns = 4
+	racs.add_theme_constant_override("h_separation", 12)
+	racs.add_theme_constant_override("v_separation", 6)
+	v.add_child(racs)
+	var mezo_sor: = func(_x: Node, felirat: String, elem: Control) -> void:
+		var l: = _cimke(racs, felirat, 16, false)
+		l.custom_minimum_size.x = 210
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		elem.custom_minimum_size.x = maxf(elem.custom_minimum_size.x, 180)
+		racs.add_child(elem)
 	var elet: = _porgeto(Szabaly.ELET_MIN, Szabaly.ELET_MAX, int(Adat.beall["elet"]))
-	_sor(v, Nyelv.t("elet"), elet)
+	mezo_sor.call(v, Nyelv.t("elet"), elet)
 	var toltes: = _porgeto(0, 5, int(Adat.beall["toltes"]))
-	_sor(v, Nyelv.t("toltes"), toltes)
+	mezo_sor.call(v, Nyelv.t("toltes"), toltes)
 	var idok: = [0, 30, 60, 90]
 	var korido: = _valaszto(idok.map(func(i): return Nyelv.t("nincs") if i == 0 else Nyelv.t("mp", [i])),
 		maxi(0, idok.find(int(Adat.beall["korido"]))))
-	_sor(v, Nyelv.t("korido"), korido)
+	mezo_sor.call(v, Nyelv.t("korido"), korido)
 	var szint: = _valaszto([Nyelv.t("szint0"), Nyelv.t("szint1"), Nyelv.t("szint2")], clampi(int(Adat.beall["szint"]), 0, 2))
-	_sor(v, Nyelv.t("szint"), szint)
+	mezo_sor.call(v, Nyelv.t("szint"), szint)
 	var kezdes_lista: Array = [Nyelv.t("kocka")]
 	for i in Szabaly.MAX_JATEKOS:
 		kezdes_lista.append(Nyelv.t("hely", [i + 1]))
 	var kezdes: = _valaszto(kezdes_lista, clampi(int(Adat.beall["kezdes"]), 0, Szabaly.MAX_JATEKOS))
-	_sor(v, Nyelv.t("kezdes"), kezdes)
+	mezo_sor.call(v, Nyelv.t("kezdes"), kezdes)
+	var segit: = CheckButton.new()
+	segit.button_pressed = bool(Adat.beall["segit"])
+	mezo_sor.call(v, Nyelv.t("segit"), segit)
+	var allat: = OptionButton.new()
+	for i in Rajz.ALLATOK.size():
+		var kesz: = Rajz.allat_kesz(Rajz.ALLATOK[i])
+		allat.add_item(Nyelv.t("allat_" + Rajz.ALLATOK[i]) + ("" if kesz else " " + Nyelv.t("hamarosan")))
+		allat.set_item_disabled(i, not kesz)
+	var allat_i: = Rajz.ALLATOK.find(str(Adat.beall["allat"]))
+	allat.select(allat_i if allat_i >= 0 and Rajz.allat_kesz(str(Adat.beall["allat"])) else 0)
+	mezo_sor.call(v, Nyelv.t("allat"), allat)
 	var ment: = func():
+		Adat.beall["segit"] = segit.button_pressed
+		Adat.beall["allat"] = Rajz.ALLATOK[allat.selected]
 		Adat.beall["szint"] = szint.selected
 		Adat.beall["kezdes"] = kezdes.selected
 		elet.apply()
@@ -218,8 +245,30 @@ func _jatekszabaly_mezok(v: VBoxContainer) -> Dictionary:
 		Adat.beall["korido"] = idok[korido.selected]
 		Adat.ment_beall()
 	return { "ment": ment }
+func _ikon_valaszto(kivalasztott: int) -> OptionButton:
+	var o: = OptionButton.new()
+	for k in 4:
+		o.add_icon_item(Rajz.kep(Rajz.KEPNEV[k]), "")
+	o.add_theme_constant_override("icon_max_width", 30)
+	o.get_popup().add_theme_constant_override("icon_max_width", 40)
+	o.select(posmod(kivalasztott, 4))
+	o.custom_minimum_size.x = 70
+	return o
+## Az első szabad figura (a kívánt, ha még senkié); kiveve: ennek a helynek a mostanija nem számít
+func _szabad_ikon(kivant: int, kiveve: = -1) -> int:
+	var foglalt: = []
+	for i in helyek.size():
+		if i != kiveve:
+			foglalt.append(int(helyek[i].get("ikon", -1)))
+	if not (kivant in foglalt):
+		return kivant
+	for k in 4:
+		if not (k in foglalt):
+			return k
+	return kivant
 func _uj_jatek_menu() -> void:
-	var v: = _panel(_uj_kepernyo(), 600)
+	Rajz.allat = "csirke"
+	var v: = _panel(_uj_kepernyo(), 860)
 	_cimke(v, Nyelv.t("uj"), 30)
 	var sorok: Array = []
 	for i in Szabaly.MAX_JATEKOS:
@@ -237,7 +286,11 @@ func _uj_jatek_menu() -> void:
 		nev.placeholder_text = "%s %d" % [Nyelv.t("jatekos"), i + 1]
 		nev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nev)
-		sorok.append([tipus, nev])
+		var sajat_ikon: = posmod(int(Adat.beall["ikon"]), 4)
+		var tobbi: Array = [0, 1, 2, 3].filter(func(k): return k != sajat_ikon)
+		var ikon: = _ikon_valaszto(sajat_ikon if i == 0 else int(tobbi[i - 1]))
+		h.add_child(ikon)
+		sorok.append([tipus, nev, ikon])
 	var szab: = _jatekszabaly_mezok(v)
 	_gomb(v, Nyelv.t("indit"), func():
 		szab["ment"].call()
@@ -249,9 +302,10 @@ func _uj_jatek_menu() -> void:
 			var n: String = sorok[i][1].text.strip_edges()
 			if n == "":
 				n = "%s %d" % [Nyelv.t("jatekos"), i + 1]
-			uj.append({ "tipus": "ember" if t == 1 else "gep", "nev": n, "azon": "" })
+			uj.append({ "tipus": "ember" if t == 1 else "gep", "nev": n, "azon": "", "ikon": sorok[i][2].selected })
 		if uj.size() < 2:
 			return
+		Adat.beall["ikon"] = sorok[0][2].selected
 		if sorok[0][1].text.strip_edges() != "":
 			Adat.beall["nev"] = sorok[0][1].text.strip_edges()
 			Adat.ment_beall()
@@ -338,9 +392,9 @@ func _szabaly_tartalom(v: VBoxContainer) -> void:
 	var kepek: = HBoxContainer.new()
 	kepek.alignment = BoxContainer.ALIGNMENT_CENTER
 	doboz.add_child(kepek)
-	for minta in[[0, 2], [1, 1], [2, 3], [3, 1], [4, 1], [5, 1], [6, 1]]:
+	for minta in[[0, 2], [1, 1], [2, 3], [3, 1], [4, 1], [5, 1], [6, 1], [7, 0]]:
 		var c: = Control.new()
-		c.custom_minimum_size = Vector2(78, 78)
+		c.custom_minimum_size = Vector2(72, 72)
 		c.draw.connect(func(): Rajz.mezo(c, Rect2(Vector2.ZERO, c.custom_minimum_size), minta))
 		kepek.add_child(c)
 	var l: = _cimke(doboz, Nyelv.t("szabaly_szoveg"), 19, false)
@@ -373,7 +427,7 @@ func _online_menu() -> void:
 		ment.call()
 		mod = "gazda"
 		en = 0
-		helyek = [{ "tipus": "ember", "nev": Adat.nev(), "azon": Adat.beall["azon"] }]
+		helyek = [{ "tipus": "ember", "nev": Adat.nev(), "azon": Adat.beall["azon"], "ikon": posmod(int(Adat.beall["ikon"]), 4) }]
 		_latott = { }
 		Halo.csatlakozik(Halo.uj_kod())
 		_varakozo())
@@ -397,27 +451,77 @@ func _varakozo() -> void:
 	var v: = _panel(_uj_kepernyo(), 420)
 	_cimke(v, Nyelv.t("kapcsol"), 26)
 	_gomb(v, Nyelv.t("vissza"), _fomenu)
+func _ikon_valaszt(k: int) -> void:
+	Adat.beall["ikon"] = k
+	Adat.ment_beall()
+	if mod == "gazda":
+		if _szabad_ikon(k, 0) == k:
+			helyek[0]["ikon"] = k
+			_lobbi_kuld()
+			_lobbi()
+	elif mod == "vendeg":
+		Halo.kuld({ "t": "ikon", "azon": Adat.beall["azon"], "ikon": k })
 func _lobbi() -> void:
-	var v: = _panel(_uj_kepernyo(), 520)
+	Rajz.allat = "csirke"
+	var v: = _panel(_uj_kepernyo(), 860)
 	_cimke(v, Nyelv.t("kod_kuld" if mod == "gazda" else "varunk"), 18)
 	_cimke(v, Halo.kod.substr(0, 3) + "-" + Halo.kod.substr(3), 46).add_theme_color_override("font_color", Color("ffcf5a"))
 	if mod == "gazda":
 		_gomb(v, Nyelv.t("masol"), func(): DisplayServer.clipboard_set(Halo.kod))
+	var sajat: = 0 if mod == "gazda" else en
+	var ikonsor: = HBoxContainer.new()
+	ikonsor.alignment = BoxContainer.ALIGNMENT_CENTER
+	ikonsor.add_theme_constant_override("separation", 12)
+	v.add_child(ikonsor)
+	_cimke(ikonsor, Nyelv.t("ikonod"), 18, false)
+	for k in 4:
+		var foglalt: = false
+		var enyem: = false
+		for hi in helyek.size():
+			if int(helyek[hi].get("ikon", -1)) == k:
+				if hi == sajat:
+					enyem = true
+				else:
+					foglalt = true
+		var b: = TextureButton.new()
+		b.texture_normal = Rajz.kep(Rajz.KEPNEV[k])
+		b.ignore_texture_size = true
+		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		b.custom_minimum_size = Vector2(60, 60)
+		b.disabled = foglalt
+		b.modulate = Color(1, 1, 1) if enyem else (Color(0.3, 0.3, 0.3, 0.7) if foglalt else Color(0.7, 0.7, 0.7))
+		b.tooltip_text = Nyelv.t("ital_" + Rajz.ITALOK[k])
+		b.pressed.connect(_ikon_valaszt.bind(k))
+		if enyem:
+			var keret: = PanelContainer.new()
+			keret.add_theme_stylebox_override("panel", _stilus(Color(1, 0.85, 0.35, 0.25), Color("ffd98a"), 12))
+			keret.add_child(b)
+			ikonsor.add_child(keret)
+		else:
+			ikonsor.add_child(b)
 	var racs: = GridContainer.new()
 	racs.columns = 2
 	v.add_child(racs)
 	for i in Szabaly.MAX_JATEKOS:
 		var s: String = Nyelv.t("ures")
+		var cella: = HBoxContainer.new()
+		cella.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		racs.add_child(cella)
 		if i < helyek.size():
 			s = str(helyek[i]["nev"]) + ("  (%s)" % Nyelv.t("gep") if helyek[i]["tipus"] == "gep" else "")
-		_cimke(racs, "%d.  %s" % [i + 1, s], 18).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var ik: = TextureRect.new()
+			ik.texture = Rajz.kep(Rajz.KEPNEV[posmod(int(helyek[i].get("ikon", i)), 4)])
+			ik.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ik.custom_minimum_size = Vector2(28, 28)
+			cella.add_child(ik)
+		_cimke(cella, "%d.  %s" % [i + 1, s], 18, false)
 	if mod == "gazda":
 		var h: = HBoxContainer.new()
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.add_child(h)
 		_gomb(h, Nyelv.t("gep_be"), func():
 			if helyek.size() < Szabaly.MAX_JATEKOS:
-				helyek.append({ "tipus": "gep", "nev": ["Kotkoda", "Tarajos", "Pipi néni"][helyek.size() - 1], "azon": "" })
+				helyek.append({ "tipus": "gep", "nev": ["Kotkoda", "Tarajos", "Pipi néni"][helyek.size() - 1], "azon": "", "ikon": _szabad_ikon(0) })
 				_lobbi_kuld()
 				_lobbi())
 		_gomb(h, Nyelv.t("gep_ki"), func():
@@ -434,7 +538,7 @@ func _lobbi() -> void:
 		indit.disabled = helyek.size() < 2
 	_gomb(v, Nyelv.t("vissza"), _fomenu)
 func _lobbi_kuld() -> void:
-	var lista: = helyek.map(func(h): return { "nev": h["nev"], "tipus": h["tipus"], "azon": h["azon"] })
+	var lista: = helyek.map(func(h): return { "nev": h["nev"], "tipus": h["tipus"], "azon": h["azon"], "ikon": int(h.get("ikon", 0)) })
 	Halo.kuld({ "t": "lobbi", "helyek": lista })
 func _halo_allapot(s: String) -> void:
 	if s == "kesz":
@@ -444,7 +548,7 @@ func _halo_allapot(s: String) -> void:
 			else:
 				_lobbi()
 		elif mod == "vendeg":
-			Halo.kuld({ "t": "be", "azon": Adat.beall["azon"], "nev": Adat.nev(), "v": Halo.PROTOKOLL })
+			Halo.kuld({ "t": "be", "azon": Adat.beall["azon"], "nev": Adat.nev(), "v": Halo.PROTOKOLL, "ikon": int(Adat.beall["ikon"]) })
 			_sziv_t = 0.0
 	else:
 		_fomenu(Nyelv.t("h_bontva" if s == "bontva" else "h_szerver"))
@@ -474,13 +578,20 @@ func _halo_uzenet(m: Dictionary) -> void:
 						_lobbi_kuld()
 				elif not jatek_fut and helyek.size() < Szabaly.MAX_JATEKOS and azon != "":
 					var n: = str(m.get("nev", "")).strip_edges().left(16)
-					helyek.append({ "tipus": "tavoli", "nev": n if n != "" else Nyelv.t("jatekos"), "azon": azon })
+					helyek.append({ "tipus": "tavoli", "nev": n if n != "" else Nyelv.t("jatekos"), "azon": azon,
+						"ikon": _szabad_ikon(posmod(int(m.get("ikon", 0)), 4)) })
 					_latott[azon] = 0.0
 					Hang.csirke()
 					_lobbi_kuld()
 					_lobbi()
 				else:
 					Halo.kuld({ "t": "nem", "azon": azon, "ok": "h_tele" })
+			"ikon":
+				var k: = posmod(int(m.get("ikon", 0)), 4)
+				if not jatek_fut and i >= 0 and _szabad_ikon(k, i) == k:
+					helyek[i]["ikon"] = k
+					_lobbi_kuld()
+					_lobbi()
 			"lep":
 				if jatek_fut and i >= 0 and i == int(a["soron"]):
 					if str(m.get("act", "")) == "huz":
@@ -534,11 +645,15 @@ func _allapot_kuld(esemeny: Dictionary) -> void:
 	rejtett.resize(a["pakli"].size())
 	rejtett.fill(0)
 	masolat["pakli"] = rejtett
-	var lista: = helyek.map(func(h): return { "nev": h["nev"], "tipus": h["tipus"], "azon": h["azon"] })
+	var lista: = helyek.map(func(h): return { "nev": h["nev"], "tipus": h["tipus"], "azon": h["azon"], "ikon": int(h.get("ikon", 0)) })
 	Halo.kuld({ "t": "all", "a": masolat, "helyek": lista, "e": esemeny, "korido": _korido })
 func _indit_uj() -> void:
-	var jk: = helyek.map(func(h): return { "nev": h["nev"], "gep": h["tipus"] == "gep" })
+	var jk: Array = []
+	for i in helyek.size():
+		jk.append({ "nev": helyek[i]["nev"], "gep": helyek[i]["tipus"] == "gep", "ikon": int(helyek[i].get("ikon", i % 4)) })
 	a = Szabaly.uj(jk, int(Adat.beall["elet"]), int(Adat.beall["toltes"]), randi(), int(Adat.beall["kezdes"]))
+	a["segit"] = bool(Adat.beall["segit"])
+	a["allat"] = str(Adat.beall["allat"]) if Rajz.allat_kesz(str(Adat.beall["allat"])) else "csirke"
 	_korido = int(Adat.beall["korido"])
 	en = 0
 	for i in helyek.size():
@@ -639,6 +754,8 @@ func _ment() -> void:
 	Adat.ment_jatek({ "allapot": a, "helyek": helyek, "en": en, "korido": _korido,
 		"online": mod == "gazda", "kod": Halo.kod })
 func _asztal() -> void:
+	Rajz.allat = str(a.get("allat", "csirke"))
+	_halal_latva = false
 	jatek_fut = true
 	szunet = false
 	_stat_kesz = false
@@ -814,13 +931,19 @@ func _frissit() -> void:
 		var nev: = str(j["nev"]) + (" (%s)" % Nyelv.t("gep") if helyek[i]["tipus"] in["gep", "kiesett"] else "")
 		e["info"].text = "[b]%s%s[/b]   %s\n%s" % [jel, nev.replace("[", "("), Nyelv.t("arany", [int(j["arany"])]), _ero_szoveg(j["tabla"], j["tabla"], true)]
 		_sav_beallit(e["sav"], int(j["elet"]))
+		e["tabla"].segit = bool(a.get("segit", true))
+		e["tabla"].material = Rajz.szurke() if int(j["elet"]) <= 0 else null
 		e["tabla"].beallit(j["tabla"], [])
-		e["portre"].hely = i
+		e["portre"].hely = int(j.get("ikon", i))
 		e["portre"].soron = i == soron and not a["vege"]
 		e["portre"].queue_redraw()
 		e["panel"].modulate = Color(1, 1, 1, 1.0 if int(j["elet"]) > 0 else 0.4)
 	var en_j: Dictionary = a["jatekosok"][en]
-	_sajat_portre.hely = en
+	_sajat_portre.hely = int(en_j.get("ikon", en))
+	_sajat_tabla.segit = bool(a.get("segit", true))
+	_sajat_tabla.material = Rajz.szurke() if int(en_j["elet"]) <= 0 else null
+	if int(en_j["elet"]) <= 0 and _anim <= 0.0 and helyek[en]["tipus"] in ["ember", "tavoli"]:
+		_halal()
 	_sajat_portre.soron = en == soron and not a["vege"]
 	_sajat_portre.queue_redraw()
 	_sajat_tabla.beallit(en_j["tabla"], _kez_lap() if _en_jovok() else[])
@@ -861,6 +984,7 @@ func _frissit() -> void:
 func _sajat_frissit() -> void:
 	var j: Dictionary = a["jatekosok"][en]
 	var uj: Dictionary = j["tabla"]
+	var segit: = bool(a.get("segit", true))
 	if _sajat_tabla.szellem != null and not _sajat_tabla.kezben.is_empty() and Szabaly.lerakhato(j["tabla"], _sajat_tabla.szellem):
 		uj = Szabaly.ratesz(j["tabla"], _sajat_tabla.kezben, _sajat_tabla.szellem)
 		var reszek: Array = []
@@ -869,13 +993,29 @@ func _sajat_frissit() -> void:
 			var o: Dictionary = a["jatekosok"][i]
 			if i != en and int(o["elet"]) > 0:
 				reszek.append("%s −%d" % [o["nev"], Szabaly.sebzes(tam, Szabaly.ero(o["tabla"]))])
-		_uzenet.text = Nyelv.t("elonezet", [",  ".join(reszek)])
+		_uzenet.text = Nyelv.t("elonezet", [",  ".join(reszek)]) if segit else Nyelv.t("rakd")
 		if _erintos:
 			_uzenet.text += "  •  " + Nyelv.t("megegy")
 	elif _en_jovok() and int(a["kezben"]) >= 0:
 		_uzenet.text = Nyelv.t("rakd")
 	var jel: = "» " if int(a["soron"]) == en else ""
-	_sajat_info.text = "[b]%s%s[/b]   %s\n%s" % [jel, str(j["nev"]).replace("[", "("), Nyelv.t("arany", [int(j["arany"])]), _ero_szoveg(j["tabla"], uj, true)]
+	_sajat_info.text = "[b]%s%s[/b]   %s\n%s" % [jel, str(j["nev"]).replace("[", "("), Nyelv.t("arany", [int(j["arany"])]), _ero_szoveg(j["tabla"], uj if segit else j["tabla"], true)]
+## Kiestem: középen nagyban a halott figura, az asztalom elszürkül (azt a _frissit intézi)
+func _halal() -> void:
+	if _halal_latva or not jatek_fut:
+		return
+	_halal_latva = true
+	var h: = Halott.new(int(a["jatekosok"][en].get("ikon", en)))
+	_alap.add_child(h)
+	h.position = Vector2(640, 380) - h.size / 2.0
+	h.scale = Vector2.ONE * 0.2
+	Hang.szol("utes", 0.7)
+	Hang.szol("kukorek", 0.55, 0.25)
+	var tw: = h.create_tween()
+	tw.tween_property(h, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(3.0)
+	tw.tween_property(h, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(h.queue_free)
 func _sav_beallit(p: CombSav, elet: int) -> void:
 	p.max_value = float(a["max_elet"])
 	if _anim <= 0.0 or not p.has_meta("volt"):
@@ -1192,7 +1332,7 @@ func _process(delta: float) -> void:
 				if jatek_fut:
 					Halo.kuld({ "t": "el", "azon": Adat.beall["azon"] })
 				else:
-					Halo.kuld({ "t": "be", "azon": Adat.beall["azon"], "nev": Adat.nev(), "v": Halo.PROTOKOLL })
+					Halo.kuld({ "t": "be", "azon": Adat.beall["azon"], "nev": Adat.nev(), "v": Halo.PROTOKOLL, "ikon": int(Adat.beall["ikon"]) })
 	if mod == "vendeg" and Halo.aktiv:
 		_gazda_csend += delta
 		if _gazda_csend > (30.0 if jatek_fut else 14.0) and not(jatek_fut and a["vege"]):

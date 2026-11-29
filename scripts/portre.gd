@@ -2,7 +2,7 @@ class_name Portre
 extends Control
 const SZINEK: = [Color("b8342c"), Color("2e63b8"), Color("d9a21b"), Color("3c8f45")]
 const KEPEK: = ["kard", "varazs", "pajzs", "vedo"]
-var hely: = 0
+var hely: = 0          # a figura (ikon): 0 kard, 1 varázs, 2 pajzs, 3 védő
 var soron: = false:
 	set(v):
 		soron = v
@@ -29,3 +29,5 @@ func _draw() -> void:
 	draw_colored_polygon(_cimer(r.grow(-3)), SZINEK[hely % 4].darkened(0.25))
 	var m: = r.size.x - 8.0
 	draw_texture_rect(Rajz.kep(KEPEK[hely % 4]), Rect2(r.position + Vector2(4, (r.size.y - m) * 0.25), Vector2(m, m)), false)
+	var d: = size.x * 0.46
+	Rajz.ital(self, Rect2(size - Vector2(d * 0.85, d), Vector2(d, d)), hely)

@@ -9,6 +9,7 @@ var szellem: Variant = null
 var max_mezo: = 58.0
 var erintos: = false
 var takaras: Variant = null
+var segit: = true          # kombók kiemelése (összekötő pöttyök, halványított magányos csirkék)
 var _cella: = 40.0
 var _origo: = Vector2.ZERO
 func beallit(uj_tabla: Dictionary, lap: Array) -> void:
@@ -80,6 +81,8 @@ func _draw() -> void:
 		var r: = Rect2(_hol(szellem).position, Vector2(_cella, _cella) * 2)
 		Rajz.lap(self, r, kezben, 1.0 if jo else 0.45)
 		Rajz.doboz(self, r.grow(5), Color(0, 0, 0, 0), Color("7dff6a") if jo else Color("ff4b3a"), 3, 10)
+	if not segit:
+		return
 	for k in lathato:
 		var v: = Szabaly.hely(k)
 		var f: = int(lathato[k][0])

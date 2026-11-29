@@ -1,7 +1,7 @@
 extends Node
 var mappa: = "user://"
 var beall: = { "nev": "", "nyelv": "", "zene": 0.5, "hang": 0.8, "teljes": false,
-	"elet": 30, "toltes": 1, "korido": 0, "azon": "", "szint": 0, "kezdes": 0 }
+	"elet": 30, "toltes": 1, "korido": 0, "azon": "", "szint": 0, "kezdes": 0, "ikon": 0, "segit": true, "allat": "csirke" }
 var stat: = { }
 const STAT_ALAP: = { "jatszott": 0, "nyert": 0, "sebzes": 0, "legnagyobb": 0, "lapok": 0,
 	"arany": 0, "toltes": 0, "ido": 0.0, "leggyorsabb": 0.0 }

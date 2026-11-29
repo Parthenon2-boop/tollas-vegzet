@@ -6,6 +6,7 @@ const VEDO: = 3
 const ARANY1: = 4
 const ARANY2: = 5
 const ARANYELET: = 6
+const URES: = 7          # üres mező: nem ér semmit, de letakarja, ami alatta van
 const PAKLI_MERET: = 100
 const MAX_SZELES: = 8
 const MAX_JATEKOS: = 4
@@ -34,6 +35,17 @@ static func pakli() -> Array:
 		var k: int = kulon[n]
 		if k >= 0:
 			lap[r.randi_range(0, 3)] = [k, 1]
+		if n % 8 == 3:
+			var hova: = r.randi_range(0, 3)
+			if int(lap[hova][0]) <= VEDO:
+				lap[hova] = [URES, 0]
+		# egy lapon legfeljebb 2 azonos csirke lehet (3 már túl erős)
+		var db: = [0, 0, 0, 0]
+		for mezo in lap:
+			if int(mezo[0]) <= VEDO:
+				db[int(mezo[0])] += 1
+		if db.max() > 2:
+			continue
 		var kulcsok: Array = []
 		for f in 4: kulcsok.append(str(forgat(lap, f)))
 		kulcsok.sort()
@@ -133,7 +145,7 @@ static func uj(jatekosok: Array, elet: int, toltes: int, mag: int, kezdes: = 0) 
 	var jk: Array = []
 	for j in jatekosok:
 		var tabla: = ratesz({ }, ALAPLAP, Vector2i.ZERO)
-		jk.append({ "nev": str(j["nev"]), "gep": bool(j.get("gep", false)), "elet": elet, "arany": 0,
+		jk.append({ "nev": str(j["nev"]), "gep": bool(j.get("gep", false)), "ikon": int(j.get("ikon", jk.size() % 4)), "elet": elet, "arany": 0,
 			"tabla": tabla, "sebzett": 0, "lapok": 0, "aranyossz": 0, "toltott": 0, "legnagyobb": 0 })
 	var a: = { "jatekosok": jk, "pakli": sor, "kinalat": [], "soron": 0, "kor": 1, "kezben": -1,
 		"max_elet": elet, "toltes": toltes, "vege": false, "nyertes": -1, "ido": 0.0, "lepes": 0, "naplo": [] }
@@ -294,7 +306,7 @@ static func legjobb(a: Dictionary, lap_i: int, sav: = 0.0) -> Dictionary:
 		var lap: = forgat(pakli()[lap_i], f)
 		var arany: = 0.0
 		for m in lap:
-			arany += [0, 0, 0, 0, 1, 2, 1][int(m[0])]
+			arany += [0, 0, 0, 0, 1, 2, 1, 0][int(m[0])]
 		for p in helyek(tabla):
 			var v: = _ertek(a, s, ratesz(tabla, lap, p)) + arany * 1.2
 			jeloltek.append({ "ertek": v, "p": p, "forg": f })
