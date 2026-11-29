@@ -715,7 +715,7 @@ func _ero_szoveg(tabla: Dictionary, uj_tabla: Dictionary, egy_sor: bool) -> Stri
 	for f in 4:
 		var s: = "[color=#%s]%s [b]%d[/b][/color]" % [SZINKOD[f], Nyelv.t(EROKULCS[f]), e[f]]
 		if u[f] != e[f]:
-			s += " → [b]%d[/b]" % u[f]
+			s += " » [b]%d[/b]" % u[f]
 		reszek.append(s)
 	if egy_sor:
 		return "%s  %s\n%s  %s" % reszek
