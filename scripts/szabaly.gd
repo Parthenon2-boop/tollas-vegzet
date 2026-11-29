@@ -118,7 +118,9 @@ static func elettoltok(tabla: Dictionary) -> int:
 	return n
 static func sebzes(tam: Array, ved: Array) -> int:
 	return maxi(0, int(tam[KARD]) - int(ved[PAJZS])) + maxi(0, int(tam[VARAZS]) - int(ved[VEDO]))
-static func uj(jatekosok: Array, elet: int, toltes: int, mag: int) -> Dictionary:
+# kezdes: 0 = kockadobás (2 kocka, a legnagyobb kezd, holtversenynél az egyenlők újra dobnak),
+# 1..4 = az adott hely kezd (ha nincs ilyen hely, kockadobás)
+static func uj(jatekosok: Array, elet: int, toltes: int, mag: int, kezdes: = 0) -> Dictionary:
 	elet = clampi(elet, ELET_MIN, ELET_MAX)
 	var r: = RandomNumberGenerator.new()
 	r.seed = mag
@@ -137,6 +139,30 @@ static func uj(jatekosok: Array, elet: int, toltes: int, mag: int) -> Dictionary
 		"max_elet": elet, "toltes": toltes, "vege": false, "nyertes": -1, "ido": 0.0, "lepes": 0, "naplo": [] }
 	for i in 3:
 		a["kinalat"].append(int(a["pakli"].pop_back()))
+	var dobasok: Array = []
+	for j in jatekosok:
+		dobasok.append([])
+	var kezdo: = kezdes - 1
+	if kezdo < 0 or kezdo >= jatekosok.size():
+		var jeloltek: Array = range(jatekosok.size())
+		while true:
+			var legj: = 0
+			for i in jeloltek:
+				var d: = [r.randi_range(1, 6), r.randi_range(1, 6)]
+				dobasok[i].append(d)
+				legj = maxi(legj, d[0] + d[1])
+			var maradt: Array = []
+			for i in jeloltek:
+				var d: Array = dobasok[i].back()
+				if d[0] + d[1] == legj:
+					maradt.append(i)
+			jeloltek = maradt
+			if jeloltek.size() == 1:
+				break
+		kezdo = int(jeloltek[0])
+	a["soron"] = kezdo
+	a["kezdo"] = kezdo
+	a["dobasok"] = dobasok
 	return a
 static func ar(hely_i: int) -> int:
 	return hely_i
@@ -213,12 +239,16 @@ static func _tovabb(a: Dictionary, esemeny: Dictionary) -> void:
 	var n: int = a["jatekosok"].size()
 	var s: = int(a["soron"])
 	var uj_s: = s
+	var kezdo: = int(a.get("kezdo", 0))
+	var uj_kor: = false
 	for i in range(1, n + 1):
 		uj_s = (s + i) % n
+		if uj_s == kezdo:
+			uj_kor = true
 		if int(a["jatekosok"][uj_s]["elet"]) > 0:
 			break
 	a["soron"] = uj_s
-	if uj_s <= s:
+	if uj_kor:
 		a["kor"] = int(a["kor"]) + 1
 		for i in el:
 			var j: Dictionary = a["jatekosok"][i]

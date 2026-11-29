@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.1"
+const VERZIO: = "1.2"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -203,8 +203,14 @@ func _jatekszabaly_mezok(v: VBoxContainer) -> Dictionary:
 	_sor(v, Nyelv.t("korido"), korido)
 	var szint: = _valaszto([Nyelv.t("szint0"), Nyelv.t("szint1"), Nyelv.t("szint2")], clampi(int(Adat.beall["szint"]), 0, 2))
 	_sor(v, Nyelv.t("szint"), szint)
+	var kezdes_lista: Array = [Nyelv.t("kocka")]
+	for i in Szabaly.MAX_JATEKOS:
+		kezdes_lista.append(Nyelv.t("hely", [i + 1]))
+	var kezdes: = _valaszto(kezdes_lista, clampi(int(Adat.beall["kezdes"]), 0, Szabaly.MAX_JATEKOS))
+	_sor(v, Nyelv.t("kezdes"), kezdes)
 	var ment: = func():
 		Adat.beall["szint"] = szint.selected
+		Adat.beall["kezdes"] = kezdes.selected
 		elet.apply()
 		toltes.apply()
 		Adat.beall["elet"] = int(elet.value)
@@ -511,6 +517,8 @@ func _halo_uzenet(m: Dictionary) -> void:
 				_korido = int(m.get("korido", 0))
 				if uj_jatek:
 					_asztal()
+					if int(a["lepes"]) == 0:
+						_kocka_ablak()
 				if int(a["lepes"]) != lepes_elott and not uj_jatek:
 					_forg = 0
 					_mozdulat(m.get("e", { }))
@@ -530,7 +538,7 @@ func _allapot_kuld(esemeny: Dictionary) -> void:
 	Halo.kuld({ "t": "all", "a": masolat, "helyek": lista, "e": esemeny, "korido": _korido })
 func _indit_uj() -> void:
 	var jk: = helyek.map(func(h): return { "nev": h["nev"], "gep": h["tipus"] == "gep" })
-	a = Szabaly.uj(jk, int(Adat.beall["elet"]), int(Adat.beall["toltes"]), randi())
+	a = Szabaly.uj(jk, int(Adat.beall["elet"]), int(Adat.beall["toltes"]), randi(), int(Adat.beall["kezdes"]))
 	_korido = int(Adat.beall["korido"])
 	en = 0
 	for i in helyek.size():
@@ -540,6 +548,70 @@ func _indit_uj() -> void:
 	_asztal()
 	_valtozott({ })
 	Hang.szol("kukorek")
+	_kocka_ablak()
+
+
+# A játszma eleje: ki kezd. Kockadobásnál pörgő kockákkal megmutatjuk mindenki dobását.
+func _kocka_ablak() -> void:
+	var dob: Array = a.get("dobasok", [])
+	var kezdo: = int(a.get("kezdo", a["soron"]))
+	var kezd_szoveg: = Nyelv.t("kezd", [a["jatekosok"][kezdo]["nev"]])
+	_naplo.append(kezd_szoveg)
+	var volt_dobas: = false
+	for d in dob:
+		if not d.is_empty():
+			volt_dobas = true
+	if not volt_dobas:
+		_frissit()
+		return
+	var v: = _fedo_nyit()
+	var ez_a_fedo: = _fedo
+	_anim = 6.0
+	_cimke(v, Nyelv.t("kocka_cim"), 24)
+	var sorok: Array = []
+	for i in dob.size():
+		if dob[i].is_empty():
+			continue
+		var h: = HBoxContainer.new()
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_theme_constant_override("separation", 10)
+		v.add_child(h)
+		var nev: = _cimke(h, str(a["jatekosok"][i]["nev"]), 20, false)
+		nev.custom_minimum_size.x = 170
+		nev.clip_text = true
+		var k1: = Kocka.new(44)
+		var k2: = Kocka.new(44)
+		h.add_child(k1)
+		h.add_child(k2)
+		var osszeg: = _cimke(h, "", 20, false)
+		osszeg.custom_minimum_size.x = 190
+		sorok.append([k1, k2, osszeg, dob[i]])
+	var eredmeny: = _cimke(v, "", 26)
+	eredmeny.add_theme_color_override("font_color", Color("ffcf5a"))
+	var porget: = func(_x: float) -> void:
+		for s in sorok:
+			s[0].ertek = randi_range(1, 6)
+			s[1].ertek = randi_range(1, 6)
+	var tw: = create_tween()
+	tw.tween_method(porget, 0.0, 1.0, 1.3)
+	tw.tween_callback(func():
+		Hang.szol("lap", 0.9)
+		for s in sorok:
+			var utolso: Array = s[3].back()
+			s[0].ertek = int(utolso[0])
+			s[1].ertek = int(utolso[1])
+			s[2].text = "= %d" % (int(utolso[0]) + int(utolso[1]))
+			if s[3].size() > 1:
+				s[2].text += "  (%s)" % Nyelv.t("ujradobas")
+		eredmeny.text = kezd_szoveg
+		Hang.csirke())
+	var zar: = func():
+		if _fedo == ez_a_fedo:
+			_anim = 0.0
+			_fedo_zar()
+			_frissit()
+	_gomb(v, Nyelv.t("kezdjuk"), zar)
+	get_tree().create_timer(6.0).timeout.connect(zar)
 func _folytat() -> void:
 	var m: = Adat.mentett_jatek()
 	if m.is_empty():
