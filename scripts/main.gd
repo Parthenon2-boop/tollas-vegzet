@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.4.1"
+const VERZIO: = "1.4.2"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -229,8 +229,18 @@ func _jatekszabaly_mezok(v: VBoxContainer) -> Dictionary:
 		kezdes_lista.append(Nyelv.t("hely", [i + 1]))
 	var kezdes: = _valaszto(kezdes_lista, clampi(int(Adat.beall["kezdes"]), 0, Szabaly.MAX_JATEKOS))
 	mezo_sor.call(v, Nyelv.t("kezdes"), kezdes)
-	var segit: = CheckButton.new()
+	# nagy, jól látható be/ki kapcsoló (a CheckButton csúszkája túl kicsi volt)
+	var segit: = Button.new()
+	segit.toggle_mode = true
+	segit.custom_minimum_size = Vector2(180, 40)
+	var segit_kinez: = func(be: bool) -> void:
+		segit.text = Nyelv.t("be") if be else Nyelv.t("ki")
+		var st: = _stilus(Color("2f6b2a") if be else Color("6b2a22"), Color("ffd98a"))
+		for allapot in ["normal", "hover", "pressed", "hover_pressed"]:
+			segit.add_theme_stylebox_override(allapot, st)
 	segit.button_pressed = bool(Adat.beall["segit"])
+	segit_kinez.call(segit.button_pressed)
+	segit.toggled.connect(func(be: bool): segit_kinez.call(be))
 	mezo_sor.call(v, Nyelv.t("segit"), segit)
 	var allat: = OptionButton.new()
 	for i in Rajz.ALLATOK.size():
@@ -805,23 +815,24 @@ func _asztal() -> void:
 	alap.offset_top = -360
 	alap.offset_right = 640
 	alap.offset_bottom = 360
-	_fejlec = _cimke(alap, "", 20, false)
-	_fejlec.position = Vector2(994, 8)
-	_idozito = _cimke(alap, "", 17, false)
-	_idozito.position = Vector2(994, 40)
+	# bal felső sarok: menügomb, mellette a kör és az idő
+	_fejlec = _cimke(alap, "", 17, false)
+	_fejlec.position = Vector2(96, 2)
+	_idozito = _cimke(alap, "", 15, false)
+	_idozito.position = Vector2(96, 23)
 	var menu: = _gomb(alap, Nyelv.t("menu"), _szunet_menu)
-	menu.position = Vector2(1182, 36)
-	menu.size = Vector2(90, 30)
+	menu.position = Vector2(4, 4)
+	menu.size = Vector2(84, 34)
 	_ellenfelek = { }
 	var masok: Array = []
 	for k in range(1, helyek.size()):
 		masok.append(k)
 	var ulesek: Array = [[Vector2(4, 180)], [Vector2(4, 180), Vector2(986, 366)],
-		[Vector2(4, 6), Vector2(4, 366), Vector2(986, 366)]][clampi(masok.size(), 1, 3) - 1]
+		[Vector2(4, 48), Vector2(4, 384), Vector2(986, 366)]][clampi(masok.size(), 1, 3) - 1]
 	for idx in masok.size():
 		var p: = PanelContainer.new()
 		p.position = ulesek[idx]
-		p.custom_minimum_size = Vector2(290, 348)
+		p.custom_minimum_size = Vector2(290, 332)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		alap.add_child(p)
@@ -835,7 +846,7 @@ func _asztal() -> void:
 		info.custom_minimum_size.x = 226
 		var sav: = _sav(v)
 		var t: = Tabla.new()
-		t.custom_minimum_size = Vector2(286, 236)
+		t.custom_minimum_size = Vector2(286, 220)
 		t.max_mezo = 52
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(t)

@@ -29,7 +29,7 @@ func szol(nev: String, magassag: = 1.0, kesleltet: = 0.0) -> void:
 	_kov = (_kov + 1) % _csatornak.size()
 	p.stream = _tar[nev]
 	p.pitch_scale = magassag
-	p.volume_db = linear_to_db(v)
+	p.volume_db = linear_to_db(v) + (6.0 if nev == "csengo" else 0.0)   # a „te jössz” csengő hangosabb
 	p.play()
 func csirke(kesleltet: = 0.0) -> void:
 	szol("kot%d" % randi_range(1, 3), randf_range(0.85, 1.2), kesleltet)
@@ -49,7 +49,7 @@ func _csengo() -> AudioStreamWAV:
 				var f: float = h[0]
 				var burok: = exp(-tt * 5.0) * minf(tt * 400.0, 1.0)
 				v += burok * (sin(TAU * f * tt) + 0.35 * sin(TAU * f * 2.76 * tt) * exp(-tt * 9.0) + 0.15 * sin(TAU * f * 5.4 * tt) * exp(-tt * 14.0))
-		adat.encode_s16(n * 2, int(clampf(v * 0.32, -1.0, 1.0) * 32767.0))
+		adat.encode_s16(n * 2, int(clampf(v * 0.75, -1.0, 1.0) * 32767.0))
 	var w: = AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = rate

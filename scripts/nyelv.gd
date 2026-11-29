@@ -15,6 +15,8 @@ const SZOVEG: = {
 	"ujra": ["Visszavágó", "Rematch", "Revanche"],
 	"ikonod": ["Figurád:", "Your figure:", "Deine Figur:"],
 	"segit": ["Segítség (kombók kiemelése)", "Help (highlight combos)", "Hilfe (Kombos hervorheben)"],
+	"be": ["BE", "ON", "AN"],
+	"ki": ["KI", "OFF", "AUS"],
 	"allat": ["Állatok", "Animals", "Tiere"],
 	"allat_csirke": ["Csirkék", "Chickens", "Hühner"],
 	"allat_mosomedve": ["Mosómedvék", "Raccoons", "Waschbären"],
