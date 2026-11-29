@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.4"
+const VERZIO: = "1.4.1"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -49,6 +49,7 @@ var _gep_terv: = { }
 var _gep_var: = 1.0
 var _halal_latva: = false
 var _jottem: = false
+var _lobbi_allat: = "csirke"   # vendégként: a gazda által választott állat
 var _dobas_kesz: = 0          # mikortól dobhat újra a kiesett játékos (ms)
 var _hatter_ikon: = -1        # melyik figura háttere látszik (-1: a kocsma)
 const DOBAS_SZUNET: = 4000
@@ -250,7 +251,11 @@ func _jatekszabaly_mezok(v: VBoxContainer) -> Dictionary:
 		Adat.beall["toltes"] = int(toltes.value)
 		Adat.beall["korido"] = idok[korido.selected]
 		Adat.ment_beall()
-	return { "ment": ment }
+	return { "ment": ment, "allat": allat }
+## A menükben a beállított állat figurái látszanak (ha megvannak a képei)
+func _menu_allat() -> String:
+	var al: = str(Adat.beall["allat"])
+	return al if Rajz.allat_kesz(al) else "csirke"
 func _ikon_valaszto(kivalasztott: int) -> OptionButton:
 	var o: = OptionButton.new()
 	for k in 4:
@@ -273,7 +278,7 @@ func _szabad_ikon(kivant: int, kiveve: = -1) -> int:
 			return k
 	return kivant
 func _uj_jatek_menu() -> void:
-	Rajz.allat = "csirke"
+	Rajz.allat = _menu_allat()
 	var v: = _panel(_uj_kepernyo(), 860)
 	_cimke(v, Nyelv.t("uj"), 30)
 	var sorok: Array = []
@@ -298,6 +303,13 @@ func _uj_jatek_menu() -> void:
 		h.add_child(ikon)
 		sorok.append([tipus, nev, ikon])
 	var szab: = _jatekszabaly_mezok(v)
+	# állatváltáskor a figuraválasztók képei is az új állatéi lesznek
+	szab["allat"].item_selected.connect(func(idx: int):
+		Rajz.allat = Rajz.ALLATOK[idx]
+		for sor in sorok:
+			var o: OptionButton = sor[2]
+			for k in 4:
+				o.set_item_icon(k, Rajz.kep(Rajz.KEPNEV[k])))
 	_gomb(v, Nyelv.t("indit"), func():
 		szab["ment"].call()
 		var uj: Array = []
@@ -468,7 +480,7 @@ func _ikon_valaszt(k: int) -> void:
 	elif mod == "vendeg":
 		Halo.kuld({ "t": "ikon", "azon": Adat.beall["azon"], "ikon": k })
 func _lobbi() -> void:
-	Rajz.allat = "csirke"
+	Rajz.allat = _menu_allat() if mod == "gazda" else _lobbi_allat
 	var v: = _panel(_uj_kepernyo(), 860)
 	_cimke(v, Nyelv.t("kod_kuld" if mod == "gazda" else "varunk"), 18)
 	_cimke(v, Halo.kod.substr(0, 3) + "-" + Halo.kod.substr(3), 46).add_theme_color_override("font_color", Color("ffcf5a"))
@@ -538,6 +550,11 @@ func _lobbi() -> void:
 			_lobbi_kuld()
 			_lobbi())
 		var szab: = _jatekszabaly_mezok(v)
+		# állatváltás: mentés, a vendégek is megkapják, és a várószoba az új figurákkal rajzolódik újra
+		szab["allat"].item_selected.connect(func(_idx: int):
+			szab["ment"].call()
+			_lobbi_kuld()
+			_lobbi.call_deferred())
 		var indit: = _gomb(v, Nyelv.t("indit"), func():
 			szab["ment"].call()
 			_indit_uj())
@@ -545,7 +562,7 @@ func _lobbi() -> void:
 	_gomb(v, Nyelv.t("vissza"), _fomenu)
 func _lobbi_kuld() -> void:
 	var lista: = helyek.map(func(h): return { "nev": h["nev"], "tipus": h["tipus"], "azon": h["azon"], "ikon": int(h.get("ikon", 0)) })
-	Halo.kuld({ "t": "lobbi", "helyek": lista })
+	Halo.kuld({ "t": "lobbi", "helyek": lista, "allat": _menu_allat() })
 func _halo_allapot(s: String) -> void:
 	if s == "kesz":
 		if mod == "gazda":
@@ -622,6 +639,8 @@ func _halo_uzenet(m: Dictionary) -> void:
 					_fomenu(Nyelv.t(str(m.get("ok", "h_tele"))))
 			"lobbi":
 				if not jatek_fut:
+					var al: = str(m.get("allat", "csirke"))
+					_lobbi_allat = al if Rajz.allat_kesz(al) else "csirke"
 					helyek = m.get("helyek", [])
 					en = _hely_azon(Adat.beall["azon"])
 					if en >= 0:
