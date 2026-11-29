@@ -1,6 +1,6 @@
 class_name Rajz
 const SZIN: = [Color("b8342c"), Color("2e63b8"), Color("d9a21b"), Color("3c8f45"),
-	Color("8a6a3c"), Color("8a6a3c"), Color("8a4a55"), Color("cdbb98")]
+	Color("8a6a3c"), Color("8a6a3c"), Color("8a4a55"), Color("3b2414")]
 const KEPNEV: = ["kard", "varazs", "pajzs", "vedo", "arany1", "arany2", "aranyelet"]
 const ELRENDEZES: = [
 	[[0.06, 0.06, 0.88]],
@@ -97,11 +97,8 @@ static func mezo(ci: CanvasItem, r: Rect2, m: Array, alfa: = 1.0) -> void:
 	var n: = int(m[1])
 	var c: Color = SZIN[f]
 	if f == Szabaly.URES:
-		# üres mező: halvány, szaggatott keretes pergamen
-		doboz(ci, r.grow(-1), Color(c, alfa * 0.9), Color(c.darkened(0.35), alfa), maxf(1.0, r.size.x * 0.03), r.size.x * 0.12)
-		var b: = r.grow(- r.size.x * 0.22)
-		ci.draw_dashed_line(b.position, b.position + Vector2(b.size.x, 0), Color(0.45, 0.35, 0.2, alfa * 0.6), 1.5, 5.0)
-		ci.draw_dashed_line(b.end - Vector2(b.size.x, 0), b.end, Color(0.45, 0.35, 0.2, alfa * 0.6), 1.5, 5.0)
+		# üres mező: sima sötétbarna négyzet, minta nélkül (a kerete olyan, mint a többi mezőé)
+		doboz(ci, r.grow(-1), Color(c, alfa), Color(c.darkened(0.45), alfa), maxf(1.0, r.size.x * 0.04), r.size.x * 0.12)
 		return
 	doboz(ci, r.grow(-1), Color(c, alfa), Color(c.darkened(0.45), alfa), maxf(1.0, r.size.x * 0.04), r.size.x * 0.12)
 	doboz(ci, r.grow(- r.size.x * 0.1), Color(c.lightened(0.28), alfa * 0.55), Color(0, 0, 0, 0), 0, r.size.x * 0.3)
@@ -124,3 +121,87 @@ static func hatlap(ci: CanvasItem, r: Rect2) -> void:
 	doboz(ci, r.grow(3), Color("f0dfb8"), Color("3a210f"), 2, 10)
 	doboz(ci, r.grow(-3), Color("6e2418"), Color("d9a21b"), 2, 8)
 	ci.draw_texture_rect(kep("arany1"), r.grow(- r.size.x * 0.2), false)
+## Amit a kiesett játékos a többiekre dobálhat (csak látvány): állatonként más
+const DOBNIVALO: = { "csirke": "tojas", "mosomedve": "konzerv", "macska": "szalka", "kutya": "csont" }
+static func dobnivalo() -> String:
+	return str(DOBNIVALO.get(allat, "tojas"))
+static func _ellipszis(k: Vector2, rx: float, ry: float, pontok: = 20, tojasos: = 0.0) -> PackedVector2Array:
+	var p: = PackedVector2Array()
+	for i in pontok:
+		var sz: float = TAU * i / pontok
+		var y: = sin(sz)
+		# tojasos > 0: felül keskenyebb (tojás alak)
+		var x: = cos(sz) * rx * (1.0 - tojasos * clampf(- y, 0.0, 1.0))
+		p.append(k + Vector2(x, y * ry))
+	return p
+static func _korvonal(ci: CanvasItem, p: PackedVector2Array, szin: Color, vastag: float) -> void:
+	var zart: = p.duplicate()
+	zart.append(p[0])
+	ci.draw_polyline(zart, szin, vastag, true)
+## A dobott tárgy egyszerű rajza (nincs hozzá kép)
+static func targy(ci: CanvasItem, r: Rect2, nev: String) -> void:
+	var k: = r.get_center()
+	var s: = r.size.x
+	var kontur: = Color(0.12, 0.07, 0.03, 0.95)
+	match nev:
+		"tojas":
+			var t: = _ellipszis(k, s * 0.3, s * 0.4, 24, 0.25)
+			ci.draw_colored_polygon(t, Color("fbf3e0"))
+			_korvonal(ci, t, kontur, 2.0)
+			ci.draw_circle(k + Vector2(- s * 0.1, - s * 0.14), s * 0.06, Color(1, 1, 1, 0.9), true, -1.0, true)
+		"konzerv":   # horpadt, üres konzervdoboz (szemét)
+			var test: = PackedVector2Array([k + Vector2(- s * 0.22, - s * 0.3), k + Vector2(s * 0.22, - s * 0.3),
+				k + Vector2(s * 0.22, - s * 0.04), k + Vector2(s * 0.13, s * 0.06), k + Vector2(s * 0.22, s * 0.16),
+				k + Vector2(s * 0.22, s * 0.32), k + Vector2(- s * 0.22, s * 0.32)])
+			ci.draw_colored_polygon(test, Color("a9b0b8"))
+			ci.draw_rect(Rect2(k + Vector2(- s * 0.22, - s * 0.16), Vector2(s * 0.3, s * 0.2)), Color("c0392b"))
+			_korvonal(ci, test, kontur, 1.5)
+			var teto: = _ellipszis(k + Vector2(0, - s * 0.3), s * 0.22, s * 0.07, 16)
+			ci.draw_colored_polygon(teto, Color("d5dadf"))
+			_korvonal(ci, teto, kontur, 1.5)
+			ci.draw_line(k + Vector2(- s * 0.06, - s * 0.32), k + Vector2(s * 0.3, - s * 0.46), Color("8e959c"), 2.5, true)
+		"szalka":
+			var feher: = Color("f4efe2")
+			var fej: = PackedVector2Array([k + Vector2(- s * 0.46, 0), k + Vector2(- s * 0.26, - s * 0.15), k + Vector2(- s * 0.26, s * 0.15)])
+			var farok: = PackedVector2Array([k + Vector2(s * 0.3, 0), k + Vector2(s * 0.46, - s * 0.15), k + Vector2(s * 0.46, s * 0.15)])
+			for vastag in [5.0, 2.5]:
+				var sz: Color = kontur if vastag > 3.0 else feher
+				ci.draw_line(k + Vector2(- s * 0.3, 0), k + Vector2(s * 0.34, 0), sz, vastag, true)
+				for i in 4:
+					var x: float = - s * 0.16 + i * s * 0.12
+					ci.draw_line(k + Vector2(x, 0), k + Vector2(x - s * 0.06, - s * 0.16), sz, vastag * 0.7, true)
+					ci.draw_line(k + Vector2(x, 0), k + Vector2(x - s * 0.06, s * 0.16), sz, vastag * 0.7, true)
+			for p in [fej, farok]:
+				ci.draw_colored_polygon(p, feher)
+				_korvonal(ci, p, kontur, 1.5)
+			ci.draw_circle(k + Vector2(- s * 0.33, - s * 0.03), s * 0.025, kontur, true, -1.0, true)
+		_:   # csont
+			var szin: = Color("f1e6c8")
+			var vege: = [Vector2(- s * 0.3, - s * 0.08), Vector2(- s * 0.3, s * 0.08), Vector2(s * 0.3, - s * 0.08), Vector2(s * 0.3, s * 0.08)]
+			for v in vege:
+				ci.draw_circle(k + v, s * 0.12, kontur, true, -1.0, true)
+			ci.draw_rect(Rect2(k + Vector2(- s * 0.3, - s * 0.09), Vector2(s * 0.6, s * 0.18)), kontur)
+			for v in vege:
+				ci.draw_circle(k + v, s * 0.1, szin, true, -1.0, true)
+			ci.draw_rect(Rect2(k + Vector2(- s * 0.3, - s * 0.07), Vector2(s * 0.6, s * 0.14)), szin)
+## Becsapódás: loccsanás (tojás), különben ütés-csillag a tárgy kicsinyített képével
+static func loccs(ci: CanvasItem, r: Rect2, nev: String) -> void:
+	var k: = r.get_center()
+	var R: = r.size.x * 0.5
+	if nev == "tojas":
+		var folt: = PackedVector2Array()
+		for i in 16:
+			var sz: float = TAU * i / 16.0
+			var h: float = (0.95 if i % 2 == 0 else 0.62) * (0.85 + 0.15 * sin(i * 1.7))
+			folt.append(k + Vector2(cos(sz), sin(sz)) * R * h)
+		ci.draw_colored_polygon(folt, Color("fbf6ea", 0.95))
+		for i in 3:
+			var sz: float = 0.8 + i * 2.1
+			ci.draw_circle(k + Vector2(cos(sz), sin(sz)) * R * 1.08, R * 0.07, Color("fbf6ea", 0.95), true, -1.0, true)
+		ci.draw_circle(k + Vector2(R * 0.06, - R * 0.04), R * 0.3, Color("f2b318"), true, -1.0, true)
+		ci.draw_circle(k + Vector2(- R * 0.04, - R * 0.13), R * 0.08, Color(1, 1, 0.9, 0.75), true, -1.0, true)
+		return
+	for i in 10:
+		var irany: = Vector2.from_angle(TAU * i / 10.0 + 0.3)
+		ci.draw_line(k + irany * R * 0.5, k + irany * R * (0.95 if i % 2 == 0 else 0.78), Color("fff2c0", 0.9), 3.0, true)
+	targy(ci, r.grow(- R * 0.45), nev)

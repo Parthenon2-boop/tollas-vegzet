@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.3"
+const VERZIO: = "1.4"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -7,7 +7,7 @@ const KIN_Y: = 10.0
 const KIN_D: = 136.0
 const PAKLI_X: = KIN_X + 3 * KIN_D
 const KEZ_M: = 150.0
-const KEZ_HELY: = Vector2(1135, 151)
+const KEZ_HELY: = Vector2(1135, 160)
 var a: Dictionary = { }
 var helyek: Array = []
 var mod: = ""
@@ -48,6 +48,11 @@ var _tartott: Repulo
 var _gep_terv: = { }
 var _gep_var: = 1.0
 var _halal_latva: = false
+var _jottem: = false
+var _dobas_kesz: = 0          # mikortól dobhat újra a kiesett játékos (ms)
+var _hatter_ikon: = -1        # melyik figura háttere látszik (-1: a kocsma)
+const DOBAS_SZUNET: = 4000
+const HATTERNEV: = ["kard", "varazs", "pajzs", "vedo"]
 func _ready() -> void:
 	_erintos = DisplayServer.is_touchscreen_available()
 	theme = _tema()
@@ -94,6 +99,7 @@ func _tema() -> Theme:
 	return t
 func _uj_kepernyo() -> Control:
 	_hatter.texture = load("res://art/bar.webp")
+	_hatter_ikon = -1
 	if _lap:
 		_lap.queue_free()
 	_fedo = null
@@ -490,7 +496,7 @@ func _lobbi() -> void:
 		b.custom_minimum_size = Vector2(60, 60)
 		b.disabled = foglalt
 		b.modulate = Color(1, 1, 1) if enyem else (Color(0.3, 0.3, 0.3, 0.7) if foglalt else Color(0.7, 0.7, 0.7))
-		b.tooltip_text = Nyelv.t("ital_" + Rajz.ITALOK[k])
+		b.tooltip_text = Nyelv.t(EROKULCS[k])
 		b.pressed.connect(_ikon_valaszt.bind(k))
 		if enyem:
 			var keret: = PanelContainer.new()
@@ -560,6 +566,11 @@ func _hely_azon(azon: String) -> int:
 func _halo_uzenet(m: Dictionary) -> void:
 	var t: = str(m.get("t", ""))
 	var azon: = str(m.get("azon", ""))
+	if t == "dob":
+		# kiesett játékos dobása: csak látvány, a gazdának sem kell vele mit kezdenie
+		if jatek_fut:
+			_dobas_mozdulat(int(m.get("h", -1)), int(m.get("c", -1)))
+		return
 	if mod == "gazda":
 		var i: = _hely_azon(azon)
 		if i >= 0:
@@ -780,8 +791,8 @@ func _asztal() -> void:
 	_idozito = _cimke(alap, "", 17, false)
 	_idozito.position = Vector2(994, 40)
 	var menu: = _gomb(alap, Nyelv.t("menu"), _szunet_menu)
-	menu.position = Vector2(1170, 34)
-	menu.size = Vector2(102, 34)
+	menu.position = Vector2(1182, 36)
+	menu.size = Vector2(90, 30)
 	_ellenfelek = { }
 	var masok: Array = []
 	for k in range(1, helyek.size()):
@@ -928,7 +939,7 @@ func _frissit() -> void:
 		var j: Dictionary = a["jatekosok"][i]
 		var e: Dictionary = _ellenfelek[i]
 		var jel: = "» " if i == soron else ""
-		var nev: = str(j["nev"]) + (" (%s)" % Nyelv.t("gep") if helyek[i]["tipus"] in["gep", "kiesett"] else "")
+		var nev: = _sorszam(i) + str(j["nev"]) + (" (%s)" % Nyelv.t("gep") if helyek[i]["tipus"] in["gep", "kiesett"] else "")
 		e["info"].text = "[b]%s%s[/b]   %s\n%s" % [jel, nev.replace("[", "("), Nyelv.t("arany", [int(j["arany"])]), _ero_szoveg(j["tabla"], j["tabla"], true)]
 		_sav_beallit(e["sav"], int(j["elet"]))
 		e["tabla"].segit = bool(a.get("segit", true))
@@ -939,6 +950,7 @@ func _frissit() -> void:
 		e["portre"].queue_redraw()
 		e["panel"].modulate = Color(1, 1, 1, 1.0 if int(j["elet"]) > 0 else 0.4)
 	var en_j: Dictionary = a["jatekosok"][en]
+	_hatter_frissit(int(en_j.get("ikon", en)))
 	_sajat_portre.hely = int(en_j.get("ikon", en))
 	_sajat_tabla.segit = bool(a.get("segit", true))
 	_sajat_tabla.material = Rajz.szurke() if int(en_j["elet"]) <= 0 else null
@@ -947,6 +959,10 @@ func _frissit() -> void:
 	_sajat_portre.soron = en == soron and not a["vege"]
 	_sajat_portre.queue_redraw()
 	_sajat_tabla.beallit(en_j["tabla"], _kez_lap() if _en_jovok() else[])
+	var most_jovok: = _en_jovok()
+	if most_jovok and not _jottem and int(a["kezben"]) < 0:
+		Hang.szol("csengo")
+	_jottem = most_jovok
 	_sajat_frissit()
 	_sav_beallit(_sajat_sav, int(en_j["elet"]))
 	for i in 3:
@@ -969,6 +985,8 @@ func _frissit() -> void:
 	_forgat_gomb.visible = _kez.visible and _en_jovok()
 	if a["vege"]:
 		_uzenet.text = ""
+	elif _kiestem():
+		_uzenet.text = Nyelv.t("dobalj")
 	elif not _en_jovok():
 		_uzenet.text = Nyelv.t("o_jon", [a["jatekosok"][soron]["nev"]])
 	elif int(a["kezben"]) >= 0:
@@ -981,6 +999,70 @@ func _frissit() -> void:
 	_fejlec.text = "%s   •   %s" % [Nyelv.t("kor", [int(a["kor"])]), Nyelv.t("ido", [_ido_szoveg(float(a["ido"]))])]
 	if a["vege"] and _fedo == null and _anim <= 0.0:
 		_vege_kepernyo()
+## Játék közben a háttér a saját figurámtól függ (art/hatter/<figura>.png); ha nincs ilyen kép, marad a kocsma
+func _hatter_frissit(ikon: int) -> void:
+	if ikon == _hatter_ikon:
+		return
+	_hatter_ikon = ikon
+	var t: = Rajz._betolt("res://art/hatter/%s" % HATTERNEV[posmod(ikon, 4)])
+	if t == null:
+		t = load("res://art/bar.webp")
+	if _hatter.texture != t:
+		_hatter.texture = t
+## Kiestem-e (és nem gép játszik helyettem)
+func _kiestem() -> bool:
+	return int(a["jatekosok"][en]["elet"]) <= 0 and helyek[en]["tipus"] in ["ember", "tavoli"]
+## Kiesett játékos: kattintás egy élő ellenfél paneljére – megdobja (csak látvány, a játékra nincs hatása)
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if not jatek_fut or a.is_empty() or a["vege"] or _fedo != null or not _kiestem():
+		return
+	if Time.get_ticks_msec() < _dobas_kesz:
+		return
+	var hol: = get_global_mouse_position()
+	for i in _ellenfelek:
+		var p: PanelContainer = _ellenfelek[i]["panel"]
+		if p.visible and p.get_global_rect().has_point(hol) and int(a["jatekosok"][i]["elet"]) > 0:
+			_dobas_kesz = Time.get_ticks_msec() + DOBAS_SZUNET
+			_dobas_mozdulat(en, i)
+			if Halo.bent:
+				Halo.kuld({ "t": "dob", "h": en, "c": i })
+			return
+func _dobas_mozdulat(h: int, c: int) -> void:
+	var db: int = a["jatekosok"].size()
+	if not jatek_fut or h < 0 or c < 0 or h >= db or c >= db or h == c:
+		return
+	var honnan_t: = _tabla_of(h)
+	var cel_t: = _tabla_of(c)
+	var honnan: = _asztal_pont(honnan_t, honnan_t.size / 2.0)
+	var cel: = _asztal_pont(cel_t, cel_t.size / 2.0) + Vector2(randf_range(-50, 50), randf_range(-35, 35))
+	var targy: = Rajz.dobnivalo()
+	var d: = _uj_repulo(honnan, 46)
+	d.targy = targy
+	d.z_index = 25
+	Hang.szol("lap", 0.6)
+	var tw: = d.repul(cel, 0.6, -1.0, 150.0, randf_range(2.0, 3.0) * TAU * (1.0 if randf() < 0.5 else -1.0))
+	tw.tween_callback(func():
+		d.queue_free()
+		var l: = _uj_repulo(cel, 96)
+		l.targy = targy
+		l.loccs = true
+		l.z_index = 25
+		l.rotation = randf() * TAU
+		l.scale = Vector2.ONE * 0.35
+		var tw2: = l.create_tween()
+		tw2.tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw2.tween_interval(0.7)
+		tw2.tween_property(l, "modulate:a", 0.0, 0.6)
+		tw2.tween_callback(l.queue_free)
+		if targy == "tojas":
+			Hang.csirke(0.12)
+		Hang.szol("utes", 1.7))
+## Hányadik a körben (a kezdőtől számolva): „2. Név”
+func _sorszam(i: int) -> String:
+	var db: int = a["jatekosok"].size()
+	return "%d. " % (posmod(i - int(a.get("kezdo", 0)), db) + 1)
 func _sajat_frissit() -> void:
 	var j: Dictionary = a["jatekosok"][en]
 	var uj: Dictionary = j["tabla"]
@@ -999,7 +1081,7 @@ func _sajat_frissit() -> void:
 	elif _en_jovok() and int(a["kezben"]) >= 0:
 		_uzenet.text = Nyelv.t("rakd")
 	var jel: = "» " if int(a["soron"]) == en else ""
-	_sajat_info.text = "[b]%s%s[/b]   %s\n%s" % [jel, str(j["nev"]).replace("[", "("), Nyelv.t("arany", [int(j["arany"])]), _ero_szoveg(j["tabla"], uj if segit else j["tabla"], true)]
+	_sajat_info.text = "[b]%s%s[/b]   %s\n%s" % [jel, (_sorszam(en) + str(j["nev"])).replace("[", "("), Nyelv.t("arany", [int(j["arany"])]), _ero_szoveg(j["tabla"], uj if segit else j["tabla"], true)]
 ## Kiestem: középen nagyban a halott figura, az asztalom elszürkül (azt a _frissit intézi)
 func _halal() -> void:
 	if _halal_latva or not jatek_fut:

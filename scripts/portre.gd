@@ -29,5 +29,3 @@ func _draw() -> void:
 	draw_colored_polygon(_cimer(r.grow(-3)), SZINEK[hely % 4].darkened(0.25))
 	var m: = r.size.x - 8.0
 	draw_texture_rect(Rajz.kep(KEPEK[hely % 4]), Rect2(r.position + Vector2(4, (r.size.y - m) * 0.25), Vector2(m, m)), false)
-	var d: = size.x * 0.46
-	Rajz.ital(self, Rect2(size - Vector2(d * 0.85, d), Vector2(d, d)), hely)

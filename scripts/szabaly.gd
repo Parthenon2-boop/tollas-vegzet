@@ -8,7 +8,7 @@ const ARANY2: = 5
 const ARANYELET: = 6
 const URES: = 7          # üres mező: nem ér semmit, de letakarja, ami alatta van
 const PAKLI_MERET: = 100
-const MAX_SZELES: = 8
+const MAX_SZELES: = 1000   # 1.4: nincs méretkorlát, a lapot mindig le lehet rakni (a tábla kicsinyít)
 const MAX_JATEKOS: = 4
 const ELET_MIN: = 10
 const ELET_MAX: = 100
@@ -31,7 +31,7 @@ static func pakli() -> Array:
 		var lap: Array = []
 		for i in 4:
 			var v: = r.randf()
-			lap.append([r.randi_range(0, 3), 1 if v < 0.55 else(2 if v < 0.87 else 3)])
+			lap.append([r.randi_range(0, 3), 1 if v < 0.6 else 2])   # 3-as erő nincs (túl erős)
 		var k: int = kulon[n]
 		if k >= 0:
 			lap[r.randi_range(0, 3)] = [k, 1]
@@ -122,6 +122,13 @@ static func ero(tabla: Dictionary) -> Array:
 		if db >= 2:
 			ossz[f] += s
 	return ossz
+static func aranytermes(tabla: Dictionary) -> int:
+	var n: = 0
+	for k in tabla:
+		match int(tabla[k][0]):
+			ARANY1, ARANYELET: n += 1
+			ARANY2: n += 2
+	return n
 static func elettoltok(tabla: Dictionary) -> int:
 	var n: = 0
 	for k in tabla:
@@ -211,11 +218,8 @@ static func lerak(a: Dictionary, p: Vector2i, forg: int) -> Dictionary:
 	j["tabla"] = ratesz(j["tabla"], lap, p)
 	a["kezben"] = -1
 	j["lapok"] = int(j["lapok"]) + 1
-	var arany: = 0
-	for m in lap:
-		match int(m[0]):
-			ARANY1, ARANYELET: arany += 1
-			ARANY2: arany += 2
+	# 1.4: a táblán látható összes aranymező minden körödben fizet (nem fogy el)
+	var arany: = aranytermes(j["tabla"])
 	j["arany"] = int(j["arany"]) + arany
 	j["aranyossz"] = int(j["aranyossz"]) + arany
 	var tam: = ero(j["tabla"])
@@ -304,11 +308,9 @@ static func legjobb(a: Dictionary, lap_i: int, sav: = 0.0) -> Dictionary:
 	var tabla: Dictionary = a["jatekosok"][s]["tabla"]
 	for f in 4:
 		var lap: = forgat(pakli()[lap_i], f)
-		var arany: = 0.0
-		for m in lap:
-			arany += [0, 0, 0, 0, 1, 2, 1, 0][int(m[0])]
 		for p in helyek(tabla):
-			var v: = _ertek(a, s, ratesz(tabla, lap, p)) + arany * 1.2
+			var uj: = ratesz(tabla, lap, p)
+			var v: = _ertek(a, s, uj) + aranytermes(uj) * 1.2
 			jeloltek.append({ "ertek": v, "p": p, "forg": f })
 	jeloltek.sort_custom(func(x, y): return x["ertek"] > y["ertek"])
 	return jeloltek[randi_range(0, int((jeloltek.size() - 1) * sav))]

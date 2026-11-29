@@ -2,6 +2,8 @@ class_name Repulo
 extends Control
 var mezok: Array = []
 var kep: Texture2D = null
+var targy: = ""        # dobott tárgy (Rajz.targy), ha nem lap
+var loccs: = false      # a tárgy becsapódása (Rajz.loccs)
 var lebeg: = false
 var _t: = 0.0
 var _forgatas: Tween
@@ -45,6 +47,12 @@ func _draw() -> void:
 	var r: = Rect2(Vector2.ZERO, size)
 	if kep:
 		draw_texture_rect(kep, r, false)
+		return
+	if targy != "":
+		if loccs:
+			Rajz.loccs(self, r, targy)
+		else:
+			Rajz.targy(self, r, targy)
 		return
 	Rajz.doboz(self, Rect2(r.position + Vector2(5, 9), r.size), Color(0, 0, 0, 0.32), Color(0, 0, 0, 0), 0, 12)
 	if mezok.is_empty():

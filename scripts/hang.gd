@@ -11,6 +11,7 @@ func _ready() -> void:
 		_csatornak.append(p)
 	for n in["kot1", "kot2", "kot3", "kukorek", "utes", "lap", "erme", "kard", "varazs", "pajzs", "bura"]:
 		_tar[n] = load("res://audio/%s.wav" % n)
+	_tar["csengo"] = _csengo()
 	_zene.stream = load("res://audio/zene.wav")
 	_zene.finished.connect(_zene.play)
 	hangero()
@@ -32,3 +33,26 @@ func szol(nev: String, magassag: = 1.0, kesleltet: = 0.0) -> void:
 	p.play()
 func csirke(kesleltet: = 0.0) -> void:
 	szol("kot%d" % randi_range(1, 3), randf_range(0.85, 1.2), kesleltet)
+## Csilingelés (amikor én jövök): két csengőhang, programból előállítva
+func _csengo() -> AudioStreamWAV:
+	var rate: = 44100
+	var hossz: = int(rate * 1.1)
+	var adat: = PackedByteArray()
+	adat.resize(hossz * 2)
+	var hangok: = [[1318.5, 0.0], [1760.0, 0.13]]
+	for n in hossz:
+		var t: = float(n) / rate
+		var v: = 0.0
+		for h in hangok:
+			var tt: float = t - h[1]
+			if tt >= 0.0:
+				var f: float = h[0]
+				var burok: = exp(-tt * 5.0) * minf(tt * 400.0, 1.0)
+				v += burok * (sin(TAU * f * tt) + 0.35 * sin(TAU * f * 2.76 * tt) * exp(-tt * 9.0) + 0.15 * sin(TAU * f * 5.4 * tt) * exp(-tt * 14.0))
+		adat.encode_s16(n * 2, int(clampf(v * 0.32, -1.0, 1.0) * 32767.0))
+	var w: = AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = adat
+	return w
