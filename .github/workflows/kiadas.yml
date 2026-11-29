@@ -1,0 +1,100 @@
+name: Tollas Végzet kiadás
+
+# Mit csinál?
+#   Godot 4.7.2-vel elkészíti a Windows .exe-t, a macOS .app-ot és a böngészős változatot, majd GitHub-kiadásként
+#   (Release) közzéteszi őket. A ParthLauncher innen tölti le és frissíti a játékot; a böngészős csomag
+#   (tollas_vegzet-web.zip) a honlapra (birodalom tároló, docs/jatek/tollas-vegzet/) kerül.
+#
+# Mikor fut?
+#   1) "v" kezdetű címkére:   git tag v1.2 && git push origin v1.2
+#   2) kézzel: Actions → „Tollas Végzet kiadás” → Run workflow
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      verzio:
+        description: "A kiadás verziója (pl. v1.2)"
+        required: true
+        default: "v1.1"
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  kiadas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kód letöltése
+        uses: actions/checkout@v4
+
+      - name: Godot és az export sablonok telepítése
+        run: |
+          set -e
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O templates.tpz
+          unzip -q godot.zip
+          chmod +x Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q templates.tpz
+          mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          godot --version
+
+      - name: Erőforrások előkészítése (import)
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import || true
+
+      - name: Füstpróba (a játék elindul, a szkriptek hibátlanul betöltődnek)
+        run: |
+          timeout 60 godot --headless --path . --quit-after 600 2>&1 | tee futas.txt || true
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" futas.txt; then exit 1; fi
+
+      - name: Exportálás Windowsra (a .pck az .exe-be ágyazva)
+        run: |
+          mkdir -p build/windows
+          godot --headless --path . --export-release "Windows Desktop" "$PWD/build/windows/TollasVegzet.exe"
+          test -s build/windows/TollasVegzet.exe
+
+      - name: Exportálás macOS-re
+        run: |
+          mkdir -p build/macos
+          godot --headless --path . --export-release "macOS" "$PWD/build/macos/tollas_vegzet-macos.zip"
+          test -s build/macos/tollas_vegzet-macos.zip
+
+      - name: Exportálás a böngészőbe
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" "$PWD/build/web/index.html"
+          test -s build/web/index.pck
+
+      - name: Csomagolás
+        run: |
+          cd build/windows && zip -r ../../tollas_vegzet-windows.zip . && cd ../..
+          cd build/web && zip -r ../../tollas_vegzet-web.zip . && cd ../..
+          cp build/macos/tollas_vegzet-macos.zip .
+          ls -la *.zip
+
+      - name: Kiadás közzététele
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.verzio || github.ref_name }}
+          name: Tollas Végzet ${{ github.event.inputs.verzio || github.ref_name }}
+          make_latest: true
+          body: |
+            Tollas Végzet – csirkés kártyacsata 2–4 játékosnak (Godot 4).
+            A legegyszerűbb a ParthLauncherből játszani: az letölti és frissíti, és az online játékhoz a fiókot is átadja.
+
+            - **tollas_vegzet-windows.zip** – Windows (TollasVegzet.exe, telepítés nélkül)
+            - **tollas_vegzet-macos.zip** – macOS (Intel és Apple Silicon)
+            - **tollas_vegzet-web.zip** – a böngészős változat (a honlapra)
+          files: |
+            tollas_vegzet-windows.zip
+            tollas_vegzet-macos.zip
+            tollas_vegzet-web.zip
