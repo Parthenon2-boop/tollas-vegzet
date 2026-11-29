@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.4.2"
+const VERZIO: = "1.4.3"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -1068,14 +1068,14 @@ func _dobas_mozdulat(h: int, c: int) -> void:
 	var honnan: = _asztal_pont(honnan_t, honnan_t.size / 2.0)
 	var cel: = _asztal_pont(cel_t, cel_t.size / 2.0) + Vector2(randf_range(-50, 50), randf_range(-35, 35))
 	var targy: = Rajz.dobnivalo()
-	var d: = _uj_repulo(honnan, 46)
+	var d: = _uj_repulo(honnan, 84)
 	d.targy = targy
 	d.z_index = 25
 	Hang.szol("lap", 0.6)
 	var tw: = d.repul(cel, 0.6, -1.0, 150.0, randf_range(2.0, 3.0) * TAU * (1.0 if randf() < 0.5 else -1.0))
 	tw.tween_callback(func():
 		d.queue_free()
-		var l: = _uj_repulo(cel, 96)
+		var l: = _uj_repulo(cel, 170)
 		l.targy = targy
 		l.loccs = true
 		l.z_index = 25
