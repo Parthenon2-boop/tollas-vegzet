@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.4.6"
+const VERZIO: = "1.5"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -201,7 +201,7 @@ func _fomenu(hiba: = "") -> void:
 	mod = ""
 	Halo.bezar()
 	var v: = _panel(_uj_kepernyo(), 380)
-	_cimke(v, "TOLLAS VÉGZET", 46).add_theme_color_override("font_color", Color("ffcf5a"))
+	_cimke(v, "ÁLLATI BALHÉ", 46).add_theme_color_override("font_color", Color("ffcf5a"))
 	_cimke(v, Nyelv.t("alcim"), 16)
 	var h: = HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER

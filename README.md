@@ -1,4 +1,4 @@
-# Tollas Végzet
+# Állati Balhé
 
 Csirkés kártyacsata 2–4 játékosnak a kocsmaasztalnál (Godot 4.7.2, GDScript, GL Compatibility).
 Gép ellen, egy gépen vagy online. Játszható a böngészőben és a ParthLauncherből.

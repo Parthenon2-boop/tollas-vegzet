@@ -1,4 +1,4 @@
-name: Tollas Végzet kiadás
+name: Állati Balhé kiadás
 
 # Mit csinál?
 #   Godot 4.7.2-vel elkészíti a Windows .exe-t, a macOS .app-ot és a böngészős változatot, majd GitHub-kiadásként
@@ -7,7 +7,7 @@ name: Tollas Végzet kiadás
 #
 # Mikor fut?
 #   1) "v" kezdetű címkére:   git tag v1.2 && git push origin v1.2
-#   2) kézzel: Actions → „Tollas Végzet kiadás” → Run workflow
+#   2) kézzel: Actions → „Állati Balhé kiadás” → Run workflow
 
 on:
   push:
@@ -123,10 +123,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.verzio || github.ref_name }}
-          name: Tollas Végzet ${{ github.event.inputs.verzio || github.ref_name }}
+          name: Állati Balhé ${{ github.event.inputs.verzio || github.ref_name }}
           make_latest: true
           body: |
-            Tollas Végzet – csirkés kártyacsata 2–4 játékosnak (Godot 4).
+            Állati Balhé (korábban Tollas Végzet) – állatos kártyacsata 2–4 játékosnak (Godot 4).
             A legegyszerűbb a ParthLauncherből játszani: az letölti és frissíti, és az online játékhoz a fiókot is átadja.
 
             - **tollas_vegzet-windows.zip** – Windows (TollasVegzet.exe, telepítés nélkül)

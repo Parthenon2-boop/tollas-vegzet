@@ -1,4 +1,4 @@
-# Tollas Végzet – képlista a ChatGPT-hez
+# Állati Balhé – képlista a ChatGPT-hez
 
 > **1.4: elkészült** – a 3 állat (mosómedve, macska, kutya) 5-5 képe, a csirke `halott` képe és a figuránkénti hátterek (`art/hatter/kard|varazs|pajzs|vedo.webp`, a saját italoddal az előtérben). Az italikonok kikerültek a játékból, a `bar.webp` zászlaja már egyfejű csirke.
 
