@@ -16,6 +16,7 @@ const SZOVEG: = {
 	"ikonod": ["Figurád:", "Your figure:", "Deine Figur:"],
 	"segit": ["Segítség (kombók kiemelése)", "Help (highlight combos)", "Hilfe (Kombos hervorheben)"],
 	"be": ["BE", "ON", "AN"],
+	"forditsd": ["Fordítsd el a telefont fekvőbe!", "Turn your phone sideways (landscape)!", "Dreh dein Handy ins Querformat!"],
 	"ki": ["KI", "OFF", "AUS"],
 	"allat": ["Állatok", "Animals", "Tiere"],
 	"allat_csirke": ["Csirkék", "Chickens", "Hühner"],

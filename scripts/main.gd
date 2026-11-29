@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.4.3"
+const VERZIO: = "1.4.4"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -56,6 +56,7 @@ const DOBAS_SZUNET: = 4000
 const HATTERNEV: = ["kard", "varazs", "pajzs", "vedo"]
 func _ready() -> void:
 	_erintos = DisplayServer.is_touchscreen_available()
+	_fekvo_jelzes()
 	theme = _tema()
 	var hatter: = TextureRect.new()
 	_hatter = hatter
@@ -75,6 +76,32 @@ func _ready() -> void:
 			_halo_proba(p.get_slice("=", 1), p.begins_with("--proba-gazda="))
 		if p.begins_with("--kep="):
 			_kepernyokep(p.trim_prefix("--kep="), args)
+## Telefonon állítva túl kicsi lenne minden: ilyenkor egy takaró kéri, hogy fordítsák fekvőbe
+func _fekvo_jelzes() -> void:
+	var reteg: = CanvasLayer.new()
+	reteg.layer = 100
+	add_child(reteg)
+	var fedo: = ColorRect.new()
+	fedo.color = Color(0.08, 0.05, 0.03, 0.96)
+	fedo.mouse_filter = Control.MOUSE_FILTER_STOP
+	reteg.add_child(fedo)
+	var l: = Label.new()
+	l.text = Nyelv.t("forditsd")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 64)
+	l.add_theme_color_override("font_color", Color("ffcf5a"))
+	fedo.add_child(l)
+	var igazit: = func() -> void:
+		var m: = get_viewport().get_visible_rect().size
+		fedo.position = Vector2.ZERO
+		fedo.size = m
+		l.position = Vector2(40, 0)
+		l.size = Vector2(m.x - 80, m.y)
+		reteg.visible = m.y > m.x * 1.05
+	get_viewport().size_changed.connect(igazit)
+	igazit.call()
 func _stilus(szin: Color, keret: Color, sarok: = 10) -> StyleBoxFlat:
 	var s: = StyleBoxFlat.new()
 	s.bg_color = szin
