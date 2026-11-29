@@ -3,7 +3,7 @@ name: Állati Balhé kiadás
 # Mit csinál?
 #   Godot 4.7.2-vel elkészíti a Windows .exe-t, a macOS .app-ot és a böngészős változatot, majd GitHub-kiadásként
 #   (Release) közzéteszi őket. A ParthLauncher innen tölti le és frissíti a játékot; a böngészős csomag
-#   (tollas_vegzet-web.zip) a honlapra (birodalom tároló, docs/jatek/tollas-vegzet/) kerül.
+#   (allati_balhe-web.zip) a honlapra (birodalom tároló, docs/jatek/allati-balhe/) kerül.
 #
 # Mikor fut?
 #   1) "v" kezdetű címkére:   git tag v1.2 && git push origin v1.2
@@ -68,8 +68,8 @@ jobs:
       - name: Exportálás macOS-re
         run: |
           mkdir -p build/macos
-          godot --headless --path . --export-release "macOS" "$PWD/build/macos/tollas_vegzet-macos.zip"
-          test -s build/macos/tollas_vegzet-macos.zip
+          godot --headless --path . --export-release "macOS" "$PWD/build/macos/allati_balhe-macos.zip"
+          test -s build/macos/allati_balhe-macos.zip
 
       - name: Exportálás a böngészőbe
         run: |
@@ -110,13 +110,13 @@ jobs:
           mkdir -p build/android
           godot --headless --path . --export-release "Android" "$PWD/build/android/TollasVegzet.apk" 2>&1 | tee android.txt
           test -s build/android/TollasVegzet.apk
-          cp build/android/TollasVegzet.apk tollas_vegzet-android.apk
+          cp build/android/TollasVegzet.apk allati_balhe-android.apk
 
       - name: Csomagolás
         run: |
-          cd build/windows && zip -r ../../tollas_vegzet-windows.zip . && cd ../..
-          cd build/web && zip -r ../../tollas_vegzet-web.zip . && cd ../..
-          cp build/macos/tollas_vegzet-macos.zip .
+          cd build/windows && zip -r ../../allati_balhe-windows.zip . && cd ../..
+          cd build/web && zip -r ../../allati_balhe-web.zip . && cd ../..
+          cp build/macos/allati_balhe-macos.zip .
           ls -la *.zip
 
       - name: Kiadás közzététele
@@ -126,16 +126,16 @@ jobs:
           name: Állati Balhé ${{ github.event.inputs.verzio || github.ref_name }}
           make_latest: true
           body: |
-            Állati Balhé (korábban Tollas Végzet) – állatos kártyacsata 2–4 játékosnak (Godot 4).
+            Állati Balhé – állatos kártyacsata 2–4 játékosnak (Godot 4).
             A legegyszerűbb a ParthLauncherből játszani: az letölti és frissíti, és az online játékhoz a fiókot is átadja.
 
-            - **tollas_vegzet-windows.zip** – Windows (TollasVegzet.exe, telepítés nélkül)
-            - **tollas_vegzet-macos.zip** – macOS (Intel és Apple Silicon)
-            - **tollas_vegzet-web.zip** – a böngészős változat (a honlapra)
-            - **tollas_vegzet-android.apk** – Android (telepítés: engedélyezd az ismeretlen forrásból való telepítést)
+            - **allati_balhe-windows.zip** – Windows (telepítés nélkül)
+            - **allati_balhe-macos.zip** – macOS (Intel és Apple Silicon)
+            - **allati_balhe-web.zip** – a böngészős változat (a honlapra)
+            - **allati_balhe-android.apk** – Android (telepítés: engedélyezd az ismeretlen forrásból való telepítést)
           fail_on_unmatched_files: false
           files: |
-            tollas_vegzet-windows.zip
-            tollas_vegzet-macos.zip
-            tollas_vegzet-web.zip
-            tollas_vegzet-android.apk
+            allati_balhe-windows.zip
+            allati_balhe-macos.zip
+            allati_balhe-web.zip
+            allati_balhe-android.apk

@@ -3,7 +3,7 @@
 > **1.4: elkészült** – a 3 állat (mosómedve, macska, kutya) 5-5 képe, a csirke `halott` képe és a figuránkénti hátterek (`art/hatter/kard|varazs|pajzs|vedo.webp`, a saját italoddal az előtérben). Az italikonok kikerültek a játékból, a `bar.webp` zászlaja már egyfejű csirke.
 
 A játék ezeket a képeket automatikusan használja, ha a megadott néven bekerülnek a mappába
-(`C:\Users\parth\source\tollas-vegzet\art\...`). Amíg egy kép nincs meg, a csirkés kép vagy egy
+(a projekt `art` mappájába). Amíg egy kép nincs meg, a csirkés kép vagy egy
 egyszerű rajz látszik helyette. Egy állat akkor választható a beállításokban, ha mind a négy
 figurája (kard, varazs, pajzs, vedo) megvan.
 
