@@ -62,8 +62,8 @@ jobs:
         run: |
           mkdir -p build/windows
           touch build/.gdignore   # a Godot ne importálja a kész fájlokat (különben .import fájlok kerülnek a csomagokba)
-          godot --headless --path . --export-release "Windows Desktop" "$PWD/build/windows/TollasVegzet.exe"
-          test -s build/windows/TollasVegzet.exe
+          godot --headless --path . --export-release "Windows Desktop" "$PWD/build/windows/AllatiBalhe.exe"
+          test -s build/windows/AllatiBalhe.exe
 
       - name: Exportálás macOS-re
         run: |
@@ -108,9 +108,9 @@ jobs:
           KOD=$(( ${A:-1}*10000 + ${B:-0}*100 + ${C:-0} ))
           sed -i "s/^version\/code=.*/version\/code=$KOD/; s/^version\/name=.*/version\/name=\"$V\"/" export_presets.cfg
           mkdir -p build/android
-          godot --headless --path . --export-release "Android" "$PWD/build/android/TollasVegzet.apk" 2>&1 | tee android.txt
-          test -s build/android/TollasVegzet.apk
-          cp build/android/TollasVegzet.apk allati_balhe-android.apk
+          godot --headless --path . --export-release "Android" "$PWD/build/android/AllatiBalhe.apk" 2>&1 | tee android.txt
+          test -s build/android/AllatiBalhe.apk
+          cp build/android/AllatiBalhe.apk allati_balhe-android.apk
 
       - name: Csomagolás
         run: |

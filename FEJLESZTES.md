@@ -17,9 +17,13 @@ A játék neve mindenhol **Állati Balhé**, de a belső azonosítók a régiek,
 a mentések és a telepített példányok ezekre épülnek:
 
 - tároló: `Parthenon2-boop/tollas-vegzet`, launcher-kulcs: `tollas_vegzet`
-- adatmappa: `project.godot` → `config/custom_user_dir_name="Godot/app_userdata/Tollas Végzet"`
-  (ide írja a launcher a `fiok.json`-t; ne változtasd)
-- Windows-exe: `TollasVegzet.exe`, Android-csomag: `com.parthenon2.tollasvegzet`
+- adatmappa (1.5.2-től): `project.godot` → `config/custom_user_dir_name="Godot/app_userdata/Állati Balhé"`
+  (ide írja a launcher a `fiok.json`-t). A régi „Tollas Végzet” mappát az `Adat` autoload induláskor átveszi
+  és törli; a launcher (60-tól) amíg a régi mappa létezik, oda is írja a `fiok.json`-t.
+- Windows-exe (1.5.2-től): `AllatiBalhe.exe`; a launcher telepítési mappája `AllatiBalhe` (a régi `TollasVegzet`
+  mappát átnevezi, az asztali parancsikont átállítja)
+- Android-csomag: `com.parthenon2.tollasvegzet` – NEM változtatható: más azonosítóval a telefon új appnak látná,
+  a régit nem frissítené (a kijelzett név már „Állati Balhé”)
 
 ## Kiadás
 

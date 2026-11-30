@@ -6,7 +6,49 @@ var stat: = { }
 const STAT_ALAP: = { "jatszott": 0, "nyert": 0, "sebzes": 0, "legnagyobb": 0, "lapok": 0,
 	"arany": 0, "toltes": 0, "ido": 0.0, "leggyorsabb": 0.0 }
 func _ready() -> void:
+	_regi_mappa_atvetele()
 	betolt()
+## A játék korábbi neve Tollas Végzet volt, az asztali változat adatai (beállítás, statisztika, a launcher fiok.json-ja)
+## a régi nevű mappában lehetnek. Az új mappába másoljuk, ami ott nincs (vagy régebbi), utána a régit töröljük.
+## Ha valami nem sikerül, a régi mappa megmarad, és a következő induláskor újra próbáljuk.
+const REGI_MAPPA: = "Tollas Végzet"
+func _regi_mappa_atvetele() -> void:
+	if OS.has_feature("web") or OS.has_feature("android") or OS.has_feature("ios"):
+		return
+	var uj: = OS.get_user_data_dir()
+	var regi: = uj.get_base_dir().path_join(REGI_MAPPA)
+	if regi.simplify_path() == uj.simplify_path() or not DirAccess.dir_exists_absolute(regi):
+		return
+	if _masol(regi, uj):
+		_torol(regi)
+func _masol(honnan: String, hova: String) -> bool:
+	var d: = DirAccess.open(honnan)
+	if d == null:
+		return false
+	DirAccess.make_dir_recursive_absolute(hova)
+	var jo: = true
+	for f in d.get_files():
+		var cel: = hova.path_join(f)
+		var forras: = honnan.path_join(f)
+		if FileAccess.file_exists(cel) and FileAccess.get_modified_time(cel) >= FileAccess.get_modified_time(forras):
+			continue
+		if DirAccess.copy_absolute(forras, cel) != OK:
+			jo = false
+	for sub in d.get_directories():
+		if sub == "logs":
+			continue
+		if not _masol(honnan.path_join(sub), hova.path_join(sub)):
+			jo = false
+	return jo
+func _torol(utvonal: String) -> void:
+	var d: = DirAccess.open(utvonal)
+	if d == null:
+		return
+	for f in d.get_files():
+		DirAccess.remove_absolute(utvonal.path_join(f))
+	for sub in d.get_directories():
+		_torol(utvonal.path_join(sub))
+	DirAccess.remove_absolute(utvonal)
 func betolt() -> void:
 	var b: = _olvas("beallitas.json")
 	for k in beall:

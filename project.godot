@@ -3,11 +3,11 @@ config_version=5
 [application]
 
 config/name="Állati Balhé"
-; a mentések és a launcher által írt fiók.json a régi mappában maradnak
+; 1.5.2-től az adatmappa is az új nevet viseli; a régi („Tollas Végzet”) tartalmát az Adat autoload induláskor átveszi
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Godot/app_userdata/Tollas Végzet"
+config/custom_user_dir_name="Godot/app_userdata/Állati Balhé"
 config/description="Csirkés kártyacsata 2-4 játékosnak"
-config/version="1.5.1"
+config/version="1.5.2"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"
