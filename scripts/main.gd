@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.5.5"
+const VERZIO: = "1.6.0"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
@@ -15,7 +15,7 @@ var en: = 0
 var jatek_fut: = false
 var szunet: = false
 var _lap: Control
-var _hatter: TextureRect
+var _hatter: Hatter
 var _sajat_portre: Portre
 var _forg: = 0
 var _gep_t: = 0.0
@@ -51,19 +51,14 @@ var _halal_latva: = false
 var _jottem: = false
 var _lobbi_allat: = "csirke"   # vendégként: a gazda által választott állat
 var _dobas_kesz: = 0          # mikortól dobhat újra a kiesett játékos (ms)
-var _hatter_ikon: = -1        # melyik figura háttere látszik (-1: a kocsma)
+var _utolso_kocsma: = -1     # az előző meccs kocsmája (a következő biztosan más lesz)
 const DOBAS_SZUNET: = 4000
-const HATTERNEV: = ["kard", "varazs", "pajzs", "vedo"]
 func _ready() -> void:
 	_erintos = DisplayServer.is_touchscreen_available()
 	_fekvo_jelzes()
 	theme = _tema()
-	var hatter: = TextureRect.new()
+	var hatter: = Hatter.new()
 	_hatter = hatter
-	hatter.texture = load("res://art/bar.webp")
-	hatter.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hatter.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	hatter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hatter)
 	hatter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Halo.uzenet.connect(_halo_uzenet)
@@ -126,8 +121,7 @@ func _tema() -> Theme:
 	t.set_color("default_color", "RichTextLabel", Color("ffeec8"))
 	return t
 func _uj_kepernyo() -> Control:
-	_hatter.texture = load("res://art/bar.webp")
-	_hatter_ikon = -1
+	_hatter.kocsma = 0
 	if _lap:
 		_lap.queue_free()
 	_fedo = null
@@ -744,6 +738,12 @@ func _indit_uj() -> void:
 	a = Szabaly.uj(jk, int(Adat.beall["elet"]), int(Adat.beall["toltes"]), randi(), int(Adat.beall["kezdes"]))
 	a["segit"] = bool(Adat.beall["segit"])
 	a["allat"] = str(Adat.beall["allat"]) if Rajz.allat_kesz(str(Adat.beall["allat"])) else "csirke"
+	# minden meccs másik kocsmában (a vendégek is ezt látják, mert az állapottal megy)
+	var k: = randi_range(0, Hatter.KOCSMAK.size() - 1)
+	if Hatter.KOCSMAK.size() > 1 and k == _utolso_kocsma:
+		k = (k + randi_range(1, Hatter.KOCSMAK.size() - 1)) % Hatter.KOCSMAK.size()
+	_utolso_kocsma = k
+	a["kocsma"] = k
 	_korido = int(Adat.beall["korido"])
 	en = 0
 	for i in helyek.size():
@@ -1030,7 +1030,7 @@ func _frissit() -> void:
 		e["portre"].queue_redraw()
 		e["panel"].modulate = Color(1, 1, 1, 1.0 if int(j["elet"]) > 0 else 0.4)
 	var en_j: Dictionary = a["jatekosok"][en]
-	_hatter_frissit(int(en_j.get("ikon", en)))
+	_hatter.kocsma = int(a.get("kocsma", 0))
 	_sajat_portre.hely = int(en_j.get("ikon", en))
 	_sajat_tabla.segit = bool(a.get("segit", true))
 	_sajat_tabla.material = Rajz.szurke() if int(en_j["elet"]) <= 0 else null
@@ -1079,16 +1079,6 @@ func _frissit() -> void:
 	_fejlec.text = "%s   •   %s" % [Nyelv.t("kor", [int(a["kor"])]), Nyelv.t("ido", [_ido_szoveg(float(a["ido"]))])]
 	if a["vege"] and _fedo == null and _anim <= 0.0:
 		_vege_kepernyo()
-## Játék közben a háttér a saját figurámtól függ (art/hatter/<figura>.png); ha nincs ilyen kép, marad a kocsma
-func _hatter_frissit(ikon: int) -> void:
-	if ikon == _hatter_ikon:
-		return
-	_hatter_ikon = ikon
-	var t: = Rajz._betolt("res://art/hatter/%s" % HATTERNEV[posmod(ikon, 4)])
-	if t == null:
-		t = load("res://art/bar.webp")
-	if _hatter.texture != t:
-		_hatter.texture = t
 ## Kiestem-e (és nem gép játszik helyettem)
 func _kiestem() -> bool:
 	return int(a["jatekosok"][en]["elet"]) <= 0 and helyek[en]["tipus"] in ["ember", "tavoli"]

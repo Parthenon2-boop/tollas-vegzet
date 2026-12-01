@@ -63,4 +63,9 @@ mint a `birodalom` címke (`vX.YY`).
 - A webes beépített betűből hiányzik a `→` (helyette `»`).
 - A GitHub API névtelenül óránként 60 kérést enged: a build állapotát a kiadási fájl URL-jével érdemes
   figyelni (HTTP 302 = kész).
-- Képek: `art/<állat>/kard|varazs|pajzs|vedo|halott.webp`, hátterek `art/hatter/<figura>.webp`.
+- Képek: `art/<állat>/kard|varazs|pajzs|vedo|halott.webp`.
+- Hátterek (1.6-tól): 10 kocsma `art/kocsma/<ital>.webp` (1600×900, a zászló ÜRES), meccsenként véletlenül más
+  (`a["kocsma"]`, az állapottal megy a vendégeknek). A zászlóra a játék rajzolja az állat címerét
+  (`art/cimer/<állat>.webp`); a zászló helye kocsmánként a `scripts/hatter.gd` `KOCSMAK` listájában.
+- Állathangok: `audio/<állat>_kot1-3.wav` és `_kukorek.wav` (programból szintetizálva), a `Hang` a `Rajz.allat` szerint választ.
+- A dobált tárgyak (tojás, konzerv, halszálka, csont) rajza: `Rajz.targy` / `Rajz.loccs`.
