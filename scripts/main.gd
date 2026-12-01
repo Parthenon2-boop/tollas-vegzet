@@ -1,5 +1,5 @@
 extends Control
-const VERZIO: = "1.6.0"
+const VERZIO: = "1.6.1"
 # Asztal elrendezése (1280×720): középen a saját asztal és a kínálat, két oldalt az ellenfelek.
 const KIN_M: = 112.0
 const KIN_X: = 360.0
