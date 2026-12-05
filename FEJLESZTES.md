@@ -69,3 +69,21 @@ mint a `birodalom` címke (`vX.YY`).
   (`art/cimer/<állat>.webp`); a zászló helye kocsmánként a `scripts/hatter.gd` `KOCSMAK` listájában.
 - Állathangok: `audio/<állat>_kot1-3.wav` és `_kukorek.wav` (programból szintetizálva), a `Hang` a `Rajz.allat` szerint választ.
 - A dobált tárgyak (tojás, konzerv, halszálka, csont) rajza: `Rajz.targy` / `Rajz.loccs`.
+
+## Online hitelesítés (PROTOKOLL 4-től)
+
+A szoba üzenetei a Supabase-továbbítón át mindenkihez eljutnak, ezért a játékos-azonosító nem lehet titok.
+Minden gépnek saját RSA-kulcspárja van (`user://jatekos_kulcs.key`, első online belépéskor készül);
+az azonosító a nyilvános kulcs lenyomata (`scripts/alairas.gd`). A vendég a belépéskor a nyilvános kulcsot küldi,
+a lépéseit, figuraváltását és életjelét aláírja (szobakód + azonosító + növekvő sorszám + tartalom),
+a gazda a beültetéskor eltett kulccsal ellenőrzi. Újracsatlakozás és a mentett online játék folytatása így is megy
+(a kulcs a gazda mentésében is benne van). A gazda üzeneteit (állapot, lobbi) a vendégek nem ellenőrzik.
+
+## Próbák
+
+```
+godot --headless --audio-driver Dummy --path . -s res://tests/teszt.gd
+```
+Aláírás/hamis lépés, gazda-üzenetkezelő, biztonságos mentés (.tmp → átnevezés, .bak), sérült mentés, címek.
+Valódi szobán át: `godot --headless --audio-driver Dummy --path . -- --proba-gazda=KOD` és ugyanez `--proba-vendeg=KOD`
+(belépett fiók kell). Utána a módosult `*.import` fájlokat vissza kell állítani.

@@ -1,7 +1,7 @@
 extends Node
 signal uzenet(adat: Dictionary)
 signal allapot_valtozott(allapot: String)
-const PROTOKOLL: = 3      # 1.4: új pakli (nincs 3-as erő) – a régi változattal nem keverhető
+const PROTOKOLL: = 4      # 1.7: aláírt vendéglépések (Alairas) – a régi változattal nem keverhető
 const ALAP_URL: = "wss://gxvepswtairfqvosdcpb.supabase.co/realtime/v1/websocket"
 const ANON_KULCS: = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4dmVwc3d0YWlyZnF2b3NkY3BiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4MzQyMzYsImV4cCI6MjEwNTQxMDIzNn0.9A86POfj49aRynE3rerz4nMbfds7xny6GLuRePpgSSI"
 const BETUK: = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
